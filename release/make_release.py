@@ -18,6 +18,7 @@ Exige un árbol git limpio: el LEEME del paquete cita el commit del que sale tod
 """
 import hashlib
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -37,6 +38,12 @@ def main():
     ver = sys.argv[1]
     if git("status", "--porcelain"):
         sys.exit("el árbol git tiene cambios sin confirmar: haz commit antes de empaquetar")
+    # La versión que enseña el título del menú (os/src/version.inc) tiene que ser la de la etiqueta: v0.6.6-beta -> 0.6.6
+    m_ver = re.match(r"v?(\d+\.\d+\.\d+)", ver)
+    inc = re.search(r'VERSION_OS\s+"([^"]*)"', (ROOT / "os/src/version.inc").read_text())
+    if not m_ver or not inc or inc.group(1) != m_ver.group(1):
+        sys.exit(f"os/src/version.inc dice {inc.group(1) if inc else '?'} y la etiqueta {ver} pide "
+                 f"{m_ver.group(1) if m_ver else '?'}: ajusta VERSION_OS y recompila (make -C os)")
     commit = git("rev-parse", "--short", "HEAD")
     out = ROOT / "release/out"
     name = f"OpenFirmware-N8-{ver}"

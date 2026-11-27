@@ -76,17 +76,29 @@ encendido.
 
 ## La pantalla
 
-| Fila | Qué es |
-|---|---|
-| 2 | título y etapa |
-| 3 `Arranque:` | tipo del último arranque: frío (BIOS), reset o vuelta de juego |
-| 4 `Ent/res/vue:` | contadores desde el último encendido: entradas, resets y vueltas de un juego |
-| 5 `SD:` | SDHC o SDSC, FAT16 o FAT32 y sectores por clúster (o `error nn R1=xx`) |
-| 7 | carpeta actual («Raíz» o su nombre) y, a la derecha, página/páginas |
-| 9-24 | la lista: 16 entradas por página |
-| 25 | mensajes (por qué no se puede lanzar algo) |
-| 26 | ayuda: `A abrir  B volver  ◀▶ página` |
-| 27 `Mando:` | botones en vivo: A B S(elect) T (Start) U (arriba) D (abajo) L (izquierda) R (derecha) |
+Todo en las columnas 1-30 de la nametable (30 letras por fila). La fila elegida va en rojo en las 30 columnas (no hay
+cursor ▶: el rojo son los tiles `código XOR $80` de la fuente).
+
+| Fila | Diagnóstico oculto (de fábrica) | Diagnóstico a la vista |
+|---|---|---|
+| 2 | título `OpenFirmware N8 v0.6.6` (la versión de `src/version.inc`) | igual |
+| 3 | vacía | `Arr:` tipo del último arranque (frío (BIOS), reset o vuelta de juego) y, en las columnas 23-30, los contadores desde el último encendido (arranques, resets y vueltas, en hexadecimal) |
+| 4 | carpeta actual («Raíz» o su nombre) y, a la derecha, página/páginas | igual |
+| 5 | vacía (solo sale si la tarjeta falla: `SD: error nn R1=xx`) | `SD:` SDHC o SDSC, FAT16 o FAT32 y sectores por clúster (o `error nn R1=xx`) |
+| 6-25 | la lista: 20 entradas por página, el nombre en las 30 columnas | igual |
+| 26 | información del juego (mapper, tamaños, pila) y mensajes (por qué no se puede lanzar algo) | igual |
+| 27 | ayuda: `A abrir  B volver  ◀▶ página` | `Mando:` botones en vivo: A B S(elect) T (Start) U (arriba) D (abajo) L (izquierda) R (derecha) |
+
+La información de diagnóstico se enciende y se apaga en la pantalla de opciones (Select+Start, «Diagnóstico»; ver
+más abajo).
+
+**Sin parpadeo:** con la pantalla encendida, el OS solo escribe en la PPU en el VBlank (justo tras esperar la NMI): dos
+filas de texto por fotograma como mucho (`subir_filas`), o las dos filas del cursor, y el mando en vivo con el
+diagnóstico. Cambiar de carpeta y los mensajes no apagan la pantalla: el texto se compone en `filas_txt` y sube por esa
+cola. Solo se apaga para lanzar un juego, en el arranque y en la pantalla de opciones.
+
+**Páginas de 20:** la caché `pag_pos` sigue guardando la posición del recorrido de la carpeta cada 16 entradas (un
+«bloque»); una página de 20 empieza a mitad de un bloque (`puesto = página x 20 + fila`, y `div20` para la inversa).
 
 Los registros de la CPU y del CPLD al entrar se siguen guardando en el estado (`e_*` de `arranque.s`), pero ya no se
 ven en pantalla. Las primeras etapas también mostraban la partición, la zona de datos y una medida de lectura de
@@ -140,11 +152,14 @@ ven en pantalla. Las primeras etapas también mostraban la partición, la zona d
 ## La fuente (`herramientas/fuente.py`)
 
 Dibujada desde cero para verse bien en un CRT: trazos de 2 píxeles, formas redondeadas, mayúsculas y minúsculas.
-Lleva á é í ó ú ñ ü, sus mayúsculas, ¿ ¡ º ª y un cursor (tiles `$20-$9F`; las constantes de los caracteres que no
-son ASCII están en `src/os.inc`). Para ver una muestra:
+Lleva á é í ó ú ñ ü, sus mayúsculas, ¿ ¡ º ª y un cursor (códigos `$20-$9F`; las constantes de los caracteres que no
+son ASCII están en `src/os.inc`). `fuente.py` genera solo los **128 glifos de un plano (1 KiB)** que lleva la ROM del
+OS; `subir_fuente` (`principal.s`) los expande al arrancar a los 256 tiles del patrón 0 (el carácter c normal en el
+tile c, plano 0; en rojo en el tile c XOR $80, plano 1), lo mismo que ocupaba antes 4 KiB. `fuente.chr_completo()`
+devuelve esos 256 tiles y `probar_os.py` comprueba que la PPU los recibe idénticos. Para ver una muestra:
 
 ```bash
-python3 -I os/herramientas/fuente.py /tmp/fuente.chr /tmp/fuente.png
+python3 -I os/herramientas/fuente.py /tmp/fuente.glf /tmp/fuente.png
 ```
 
 ## Etapa 3: lanzar un juego (`src/lanzar.s`)
@@ -204,7 +219,7 @@ Select+A es el reset del kit Lava).
 - Los caracteres UCS-2 pasan a la fuente: ASCII tal cual; á é í ó ú ñ ü Á É Í Ó Ú Ñ Ü ¿ ¡ º ª con su dibujo; otros
   acentos latinos (à ö ç…) en la letra sin acento; lo demás, «?».
 - Sin nombre largo, el 8.3, con las minúsculas que marca Windows en el byte 12 (`zelda.nes`).
-- Sin la extensión `.nes`; las carpetas acaban en «/»; si no cabe en 28 columnas, «…» al final.
+- Sin la extensión `.nes`; las carpetas acaban en «/»; si no cabe en 30 columnas, «…» al final (29 letras y «…»).
 - No se listan «.», «..», lo oculto ni lo que empieza por punto (como los `._juego.nes` que deja macOS).
 
 **Cómo:** al entrar en una carpeta, el OS la recorre una vez con la pantalla apagada: cuenta las entradas y guarda
@@ -561,33 +576,46 @@ a `fds.montar_sram`, los registros, la marca, que la SD solo se lee; luego cambi
 con RESET y compara el `.fds` guardado con `fds.deshacer_cara` (solo se escriben los sectores que cambian) y, al
 final, que encender con la marca la borra sin escribir.
 
-## Opciones: volumen del sonido de expansión (`src/opciones.s`)
+## Opciones: volumen y diagnóstico (`src/opciones.s`)
 
-En la lista, **Select+Start** abre la pantalla «Opciones» (filas 7-25; al salir, la lista vuelve igual que estaba,
-con el cursor en su sitio). Por ahora tiene una opción, **«Volumen del cartucho»**: **◀ ▶** lo cambian de **−4 a
-+4** (mantenidos, se repiten; topes en −4 y +4), con una barra de 9; **0** es el volumen calibrado de cada chip.
+En la lista, **Select+Start** abre la pantalla «Opciones» (filas 3-27; al salir, la lista vuelve igual que estaba,
+con el cursor en su sitio). Tiene dos opciones; **▲ ▼** eligen una (la elegida, en rojo) y **◀ ▶** la cambian:
+
+- **«Volumen del cartucho»:** de **−4 a +4** (mantenidos, se repiten; topes en −4 y +4), con una barra de 9; **0** es
+  el volumen calibrado de cada chip.
+- **«Diagnóstico»:** **Sí** o **No** (de fábrica, No; ▶ = Sí, ◀ = No). Con Sí, el menú enseña el arranque, los
+  contadores, la tarjeta y el mando en vivo (tabla de «La pantalla»).
+
 **B** o **Start** vuelven a la lista. No choca con el reset del kit Lava (Select y luego Select+A).
 
-- El paso se guarda al salir en el banco 8 (`$6120`: `N8OP`, paso 0-8, suma `$5A` + paso). `opc_cargar`
-  (`principal.s`) lo lee en cada arranque, antes del modo banco; sin firma o con la suma mal, el calibrado (4).
-- El lanzador lo escribe en el **reg 137** del FPGA, tras los 132-136, en todos los juegos (también los FDS y los del
-  modo banco). Solo cambia algo en los RBF con sonido (FDS, VRC6, VRC7, 5B, N163, MMC5) y solo se oye en la Famicom.
-  El HDL y las ganancias de cada chip: [docs/sonido-volumen.md](../docs/sonido-volumen.md).
-- **Dónde vive el código:** la pantalla no cabe en la ROM (quedaban 410 bytes): va en el segmento FDSOVL, detrás
-  del código del FDS, en el banco 8 (`$7AB1`); en la ROM solo quedan `opc_cargar`, el salto y la escritura del
-  reg 137 (la ROM conserva 340 bytes libres; el banco 8 usa 3129 de 4096).
+- Se guarda al salir en el banco 8 (`$6120`: `N8OP`, paso del volumen 0-8, suma `$5A` + paso, **opciones** (bit 0 =
+  diagnóstico) y suma de las opciones + `$A5`). `opc_cargar` (`principal.s`) lo lee en cada arranque, antes del modo
+  banco: sin firma o con la suma del volumen mal, el calibrado (4) y el diagnóstico oculto; con un `N8OP` de antes de
+  las opciones (la suma de las opciones no cuadra) el volumen sigue valiendo y el diagnóstico queda oculto.
+- El lanzador escribe el volumen en el **reg 137** del FPGA, tras los 132-136, en todos los juegos (también los FDS y
+  los del modo banco). Solo cambia algo en los RBF con sonido (FDS, VRC6, VRC7, 5B, N163, MMC5) y solo se oye en la
+  Famicom. El HDL y las ganancias de cada chip: [docs/sonido-volumen.md](../docs/sonido-volumen.md).
+- Si la tarjeta o la FAT fallan, la fila de la SD (`SD: error nn R1=xx`) sale aunque el diagnóstico esté oculto: si
+  no, no se sabría por qué la lista está vacía.
+- **Dónde vive el código:** la pantalla no cabe en la ROM: va en el segmento FDSOVL, detrás del código del FDS, en el
+  banco 8 (`$7000`-`$7FFF`); en la ROM solo quedan `opc_cargar`, el salto, `pintar_fijos` (las filas 3, 5 y 27 según
+  el diagnóstico) y la escritura del reg 137.
 
-Banco: `probar_os.py`, bloque «opciones» (12 comprobaciones): la pantalla con el volumen calibrado y sin lanzar
-nada, ▶ hasta +4 con tope, ◀ mantenido hasta −4, B vuelve a la lista igual que estaba y guarda el paso con firma y
-suma, la SD solo se lee, el reg 137 al lanzar, al encender con la RAM con pila (la pantalla lo enseña, Start también
-vuelve, el juego sale con él), con la suma mal y con la RAM a cero (calibrado).
+Banco: `probar_os.py` prueba la pantalla con el volumen calibrado y la opción elegida en rojo, ▶ hasta +4 con tope, ◀
+mantenido hasta −4, B vuelve a la lista igual que estaba y guarda el paso con firma y suma, la SD solo se lee, el reg 137
+al lanzar, al encender con la RAM con pila, con la suma mal y con la RAM a cero; y el bloque «interfaz»: diagnóstico
+oculto de fábrica (y el error de la SD a la vista aun así), N8OP viejo o con la suma de las opciones mal, la opción
+que lo enseña y sobrevive a un reset, 20 filas por página con los bloques de 16 de la caché (saltos por letra incluidos),
+nombres de 30 letras, y que cambiar de carpeta o de página no apaga la pantalla y toda escritura a la PPU cae en el
+VBlank (estimando ciclos).
 
 ### Resultados en la NES (2026-11-24, capturadora y Nano)
 
 Select+Start abre «Opciones» desde la lista; ▶ tres veces da +3, ◀ mantenido baja hasta −4 y se queda, ▶ dos veces
 da −2; B vuelve a la lista igual que estaba. El −2 sigue ahí tras un RESET (y Super Mario Bros. se lanza con él) y
 **tras apagar y encender** la consola (PRG-RAM con pila). Se dejó en 0. Que el volumen cambie de verdad solo se puede
-oír en la Famicom (pendiente, con la calibración).
+oír en la Famicom (pendiente, con la calibración). (Estos resultados son de la pantalla de opciones anterior, con una
+sola opción; la nueva y el resto de la interfaz de texto de no se han probado todavía en la consola.)
 
 ## Reset del kit Lava al volver de un disco FDS (corregido el 2026-11-24)
 

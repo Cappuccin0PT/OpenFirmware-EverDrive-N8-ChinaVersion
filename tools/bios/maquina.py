@@ -290,15 +290,18 @@ class Maquina:
     EXTRA = {0x80 + i: c for i, c in enumerate('áéíóúñüÁÉÍÓÚÑÜ¿¡ºª\u25b6\u25c0\u2026\u2588')}
 
     def pantalla(self):
-        """Nametable 0 como texto (la BIOS y el v13 usan tiles con código ASCII; el OS propio, además, $80-$92)."""
+        """Nametable 0 como texto (la BIOS y el v13 usan tiles con código ASCII; el OS propio, además, $80-$92). Con ROJO,
+        la fila que tiene tiles rojos (la elegida del menú) lleva un ▶ entre el número de fila y el texto."""
         filas = []
         for f in range(30):
             t = bytes(self.nt[f * 32:(f + 1) * 32])
+            roja = False
             if self.ROJO:                    # OS propio: tiles rojos = código ^ $80 (la BIOS usa $00 de relleno)
+                roja = any((c < 0x20 or c >= 0xA0) and c != 0xA0 for c in t)
                 t = bytes(c ^ 0x80 if c < 0x20 or c >= 0xA0 else c for c in t)
             s = ''.join(chr(c) if 32 <= c < 127 else self.EXTRA.get(c, ' ') for c in t).rstrip()
             if s.strip():
-                filas.append(f'{f:2d} {s}')
+                filas.append(f'{f:2d}{"▶" if roja else " "}{s}')     # ▶ delante de la fila con tiles rojos (la elegida)
         return '\n'.join(filas)
 
     def rojas(self):

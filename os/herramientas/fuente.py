@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""fuente.py SALIDA.chr [VISTA.png] — Fuente propia del OS (diseño nuestro, GPL-3.0-or-later).
+"""fuente.py SALIDA.glf [VISTA.png] — Fuente propia del OS (diseño nuestro, GPL-3.0-or-later).
 
 Pensada para verse bien en un televisor CRT: trazos de 2 píxeles (los trazos verticales de 1 píxel tiemblan),
 formas redondeadas y algo cuadradas y mucho peso, en la línea de los logotipos de consola de los años 80. Está
 dibujada desde cero; no copia ninguna tipografía.
 
-Genera los 256 tiles del patrón 0 (16 bytes cada uno). Los códigos $20-$9F son los caracteres en el color 1 de la
-paleta (solo el plano 0): el número de tile es el código del carácter. Los demás tiles son los mismos caracteres en
-el color 2 (solo el plano 1), el rojo de la fila seleccionada del menú: el tile del carácter c en rojo es c XOR $80
-($20-$7F -> $A0-$FF; $80-$9F -> $00-$1F).
+Genera los glifos (128 x 8 bytes = 1 KiB, un solo plano, códigos $20-$9F; el glifo del código c está en
+(c - $20) * 8). El OS (subir_fuente, principal.s) los expande en la PPU a los 256 tiles del patrón 0 (16 bytes cada
+uno): los códigos $20-$9F son los caracteres en el color 1 de la paleta (solo el plano 0; el número de tile es el
+código del carácter) y los demás tiles son los mismos caracteres en el color 2 (solo el plano 1), el rojo de la
+fila seleccionada del menú: el tile del carácter c en rojo es c XOR $80 ($20-$7F -> $A0-$FF; $80-$9F -> $00-$1F).
+chr_completo() produce esos 256 tiles tal cual (las pruebas comparan con ellos lo que el OS deja en la PPU).
   $20-$7E  ASCII (mayúsculas, minúsculas, cifras y signos)
   $80-$91  español: á é í ó ú ñ ü Á É Í Ó Ú Ñ Ü ¿ ¡ º ª   (constantes en src/os.inc)
   $92      cursor del menú
@@ -177,16 +179,30 @@ def tile(filas, rojo=False):
     return bytes(8) + plano if rojo else plano + bytes(8)
 
 
-def main():
+def glifos():
+    """Los 128 glifos de los códigos $20-$9F, 8 bytes cada uno (un bit por columna, el bit 7 a la izquierda)."""
     por_codigo = {codigo(c): f for c, f in G.items()}
     assert all(0x20 <= c < 0xA0 for c in por_codigo)
     salida = bytearray()
+    for c in range(0x20, 0xA0):
+        salida += tile(por_codigo.get(c, G[' ']))[:8]
+    assert len(salida) == 128 * 8
+    return bytes(salida)
+
+
+def chr_completo():
+    """Los 256 tiles del patrón 0 (normal y rojo), como los deja subir_fuente en la PPU."""
+    gl = glifos()
+    salida = bytearray()
     for t in range(256):
-        if 0x20 <= t < 0xA0:
-            salida += tile(por_codigo.get(t, G[' ']))
-        else:
-            salida += tile(por_codigo.get(t ^ 0x80, G[' ']), rojo=True)
-    assert len(salida) == 256 * 16
+        c = t if 0x20 <= t < 0xA0 else t ^ 0x80
+        g8 = gl[(c - 0x20) * 8:(c - 0x20) * 8 + 8]
+        salida += g8 + bytes(8) if 0x20 <= t < 0xA0 else bytes(8) + g8
+    return bytes(salida)
+
+
+def main():
+    salida = glifos()
     open(sys.argv[1], 'wb').write(salida)
     if len(sys.argv) > 2:                 # vista previa: una frase de prueba, a 4x, blanco sobre negro
         from PIL import Image

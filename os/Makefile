@@ -4,10 +4,10 @@ OBJS := $(B)/arranque.o $(B)/principal.o $(B)/sd.o $(B)/fat.o $(B)/lanzar.o $(B)
 
 all: $(B)/OS.BIN $(B)/fds_parche.bin
 
-$(B)/fuente.chr: herramientas/fuente.py | $(B)
+$(B)/fuente.glf: herramientas/fuente.py | $(B)
 	python3 -I $< $@
 
-$(B)/%.o: src/%.s src/os.inc src/fds_tablas.inc $(B)/fuente.chr | $(B)
+$(B)/%.o: src/%.s src/os.inc src/version.inc src/fds_tablas.inc $(B)/fuente.glf | $(B)
 	ca65 -I src --bin-include-dir $(B) -o $@ $<
 
 # Bloque del parche FDS (corre en $5000): lo incluye fds.s y lo usa tools/fds/probar_parche.py.

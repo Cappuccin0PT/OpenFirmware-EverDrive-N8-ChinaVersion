@@ -18,6 +18,10 @@ CPLD_EST  = $4403               ; lectura: estado del CPLD (bit 0: SPI libre)
 CPLD_CFG  = $4403               ; escritura: byte de configuración del FPGA (con CPLD_MODO = 5)
 REG_CHR   = 130                 ; FPGA, modo OS: banco de la CHR visible en $0000-$1FFF de la PPU
 
+; pantalla del menú (principal.s): filas de la lista por página y letras de cada fila (columnas 1-30 de la nametable)
+FILAS     = 20
+ANCHO     = 30
+
 ; tipos de arranque (arranque.s)
 TIPO_FRIO   = 0                 ; la BIOS acaba de cargar el OS.BIN
 TIPO_RESET  = 1                 ; reset (botón o kit Lava) estando en el OS

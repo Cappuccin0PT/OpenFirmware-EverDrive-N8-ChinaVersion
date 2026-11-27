@@ -7,7 +7,7 @@ nombres largos (acentos, cortados, ocultos, borrados) y partidas con pila (crear
 encender, nombres largos, carpeta ampliada, FAT16, SDSC, tarjeta que no deja escribir), menú ordenado (carpetas primero, acentos, ñ), información del juego, repetición,
 saltos por letra, último juego al encender y la pantalla de opciones (volumen del sonido de expansión). Comprueba que solo escribe
 en la tarjeta las partidas (y lo que la FAT necesita para crearlas, validado con fsck.fat) y nunca en la flash."""
-import argparse, os, pathlib, shutil, subprocess, sys
+import argparse, os, pathlib, re, shutil, subprocess, sys
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ / 'tools/bios'))
@@ -76,32 +76,56 @@ for linea in (pathlib.Path(a.os).parent / 'os.lbl').read_text().split('\n'):
         _, dire, nombre = linea.split()
         etiquetas[nombre.lstrip('.')] = int(dire, 16)
 
+LISTA0, LISTA1 = 6, 25                     # filas de la pantalla de la lista (20)
+FILAS = 20                                  # entradas por página
+FILA_INFO = 26                              # información del juego y mensajes
+FILA_AYUDA = 27                             # ayuda (o el mando en vivo, con diagnóstico)
+
+def filas_pan(pan, desde, hasta):
+    """(¿roja?, texto desde la columna 0) de las filas desde..hasta de m.pantalla() (la roja lleva ▶ tras el número)."""
+    return [(l[2] == '▶', l[3:]) for l in pan.split('\n') if desde <= int(l[:2]) <= hasta]
+
 def lista(pan):
-    """Las entradas de la lista (filas 9-24), sin el cursor."""
-    return [l[3:].lstrip(' ▶') for l in pan.split('\n') if 9 <= int(l[:2]) <= 24]
+    """Las entradas de la lista (filas 6-25): el texto sin los espacios de la columna 0."""
+    return [t.lstrip(' ') for _, t in filas_pan(pan, LISTA0, LISTA1)]
 
 def cursor_en(pan, texto):
-    return any(l[3:] == ' ▶' + texto for l in pan.split('\n') if 9 <= int(l[:2]) <= 24)
+    """La fila elegida (en rojo) es la de `texto`, y es la única."""
+    rojas = [t[1:] for r, t in filas_pan(pan, LISTA0, LISTA1) if r]
+    return rojas == [texto]
 
 def sin_cursor(pan):
-    return not any('▶' in l for l in pan.split('\n') if 9 <= int(l[:2]) <= 24)
+    return not any(r for r, _ in filas_pan(pan, LISTA0, LISTA1))
 
 def cabecera(pan):
-    return ' '.join(next((l[3:] for l in pan.split('\n') if l[:2] == ' 7'), '').split())
+    return ' '.join(next((l[3:] for l in pan.split('\n') if l[:2] == ' 4'), '').split())
 
 def lista_raiz(pan):
     filas = [l[3:] for l in pan.split('\n')]
     return (any(l.strip().startswith('Raíz') and l.rstrip().endswith('1/1') for l in filas)
-            and [l.strip(' ▶') for l in filas if l.startswith(' ') and l.strip(' ▶') in
+            and [l.strip() for l in filas if l.startswith(' ') and l.strip() in
                  ('EDFC/', 'PRUEBAS/', 'IRQ65', 'Super Mario Bros. (World)', 'ZELDA', 'NOTAS.TXT')]
             == ['EDFC/', 'PRUEBAS/', 'IRQ65', 'NOTAS.TXT', 'Super Mario Bros. (World)', 'ZELDA'])
 
 def fila25(pan):
-    return next((l[3:].strip() for l in pan.split('\n') if l[:2] == '25'), '')
+    """La fila de información (la 26 de la pantalla; el nombre viene de cuando era la 25)."""
+    return next((l[3:].strip() for l in pan.split('\n') if int(l[:2]) == FILA_INFO), '')
 
-def arrancar(img, sdhc=True, sd=None):
+def fila_texto(pan, n):
+    return next((l[3:].strip() for l in pan.split('\n') if int(l[:2]) == n), '')
+
+DIAG = True                                 # las pruebas viejas miran el diagnóstico: se enciende al arrancar (ver diag_on)
+
+def diag_on(m, on=True):
+    """El N8OP del banco 8 de la PRG-RAM ($6120) con las opciones (bit 0 = diagnóstico), como lo deja la pantalla de opciones."""
+    n = bytearray(b'N8OP') + bytes([4, 4 + 0x5A, int(on), (int(on) + 0xA5) & 0xFF])
+    m.prgram[0x10120:0x10128] = n
+
+def arrancar(img, sdhc=True, sd=None, diag=DIAG):
     m = Maquina(bios, sd or SD(pathlib.Path(img).read_bytes(), sdhc=sdhc))
     ok = m.arrancar_bios() == 'parada' and m.cpu.pc == 0x8000
+    if diag:
+        diag_on(m)
     m.n_log = len(m.log)
     m.partidas = bytes(m.prgram[:0x12000])
     m.prg_antes = dict(m.escrituras_prgram)
@@ -120,8 +144,9 @@ PASOS = 2_500_000
 def toca(m, mascara):
     m.pad = mascara; m.correr(30_000, nmi_cada=9000); m.pad = 0; m.correr(30_000, nmi_cada=9000)
 
-def pulsa(m, mascara, despues=150_000):
-    """Pulsa y espera a que la página nueva termine de subir a la PPU (2 filas por fotograma)."""
+def pulsa(m, mascara, despues=300_000):
+    """Pulsa y espera a que la página nueva (20 filas, cada una con su lectura de la SD) termine de subir a la PPU
+    (2 filas por fotograma)."""
     toca(m, mascara)
     m.correr(despues, nmi_cada=9000)
 
@@ -134,14 +159,14 @@ comprobar(ok, 'la BIOS salta a $8000')
 r = m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
 comprobar(r == 'limite', 'el OS sigue corriendo (sin opcodes ilegales)')
-comprobar('OS propio N8 - etapa 6' in pan and 'Arranque: frío (BIOS)' in pan and contadores(m) == (1, 0, 0),
+comprobar('OpenFirmware N8 v0.6.6' in pan and 'Arr: frío (BIOS)' in pan and contadores(m) == (1, 0, 0),
           'encendido: FRIO, contadores 1/0/0')
 comprobar(m.ppu_mask & 0x08 and m.ppu_ctrl & 0x80, 'fondo visible y NMI activa')
 comprobar('SD: SDHC FAT32 clúster 01' in pan, 'tarjeta SDHC, FAT32')
 comprobar(lista_raiz(pan), 'la raíz: cabecera «Raíz 1/1» y las 6 entradas, en orden alfabético (carpetas primero)')
 comprobar(lista(pan) == ['EDFC/', 'PRUEBAS/', 'IRQ65', 'NOTAS.TXT', 'Super Mario Bros. (World)', 'ZELDA'],
           f'en la lista: {lista(pan)}')
-comprobar('▶EDFC/' in pan and '.NES' not in pan and '.nes' not in pan,
+comprobar(cursor_en(pan, 'EDFC/') and '.NES' not in pan and '.nes' not in pan,
           'cursor en la primera entrada; sin la extensión .nes (nombre largo y 8.3)')
 comprobar(m.cpld[2] == 0x0B, f'reg 2 al terminar = $0B: rápido, tarjeta libre, SDHC (${m.cpld[2]:02X})')
 comprobar(solo_lectura(m), 'solo órdenes de lectura; ninguna escritura en la tarjeta')
@@ -153,14 +178,14 @@ m.pad = 0
 # resets: en el OS, en ráfaga (alguno a mitad de la lectura de la SD) y vuelta de un juego
 m.cpu.reset()
 m.correr(PASOS, nmi_cada=9000)
-comprobar('Arranque: reset' in m.pantalla() and contadores(m) == (2, 1, 0) and lista_raiz(m.pantalla()),
+comprobar('Arr: reset' in m.pantalla() and contadores(m) == (2, 1, 0) and lista_raiz(m.pantalla()),
           'reset en el OS: RESET 2/1/0 y la SD se vuelve a leer bien')
 for pasos in (500, 3000, 20_000, 60_000, 150_000, 400_000):      # los últimos caen dentro de la lectura de la SD
     m.correr(pasos, nmi_cada=9000)
     m.cpu.reset()
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
-comprobar('Arranque: reset' in pan and contadores(m) == (8, 7, 0) and lista_raiz(pan) and 'error' not in pan,
+comprobar('Arr: reset' in pan and contadores(m) == (8, 7, 0) and lista_raiz(pan) and 'error' not in pan,
           f'ráfaga de 6 resets, algunos a mitad de lectura: contadores {contadores(m)} y la SD bien')
 m.prgram[0x18000 | (etiquetas['en_juego'] & 0x7FFF)] = 1
 m.cpld[9] = 0x15
@@ -170,7 +195,7 @@ for i in range(0x800):
 m.cpu.reset()
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
-comprobar('Arranque: vuelta de juego' in pan and contadores(m) == (9, 7, 1) and lista_raiz(pan),
+comprobar('Arr: vuelta de juego' in pan and contadores(m) == (9, 7, 1) and lista_raiz(pan),
           'vuelta de un juego: VUELTA DE JUEGO 9/7/1 y la SD bien')
 comprobar(estado(m, 'en_juego') == 0 and m.cpld[9] == 1, 'marca en_juego borrada y reg 9 = 01')
 cpld = [e for e in m.log[m.n_log:] if e[0] == 'CPLD']
@@ -207,18 +232,18 @@ for fat in (32, 16):
     m, ok = arrancar(imagen(f'muchos{fat}.img', fat, True, muchos))
     m.correr(PASOS + 1_500_000, nmi_cada=9000)
     pan = m.pantalla()
-    comprobar(cabecera(pan) == 'Raíz 1/4' and lista(pan)[-1] == 'J013' and len(lista(pan)) == 16 and 'error' not in pan,
-              f'FAT{fat}: raíz de 62 entradas (varios sectores{" y cadena de clústeres" if fat == 32 else ""}): 4 páginas de 16')
+    comprobar(cabecera(pan) == 'Raíz 1/4' and lista(pan)[-1] == 'J017' and len(lista(pan)) == FILAS and 'error' not in pan,
+              f'FAT{fat}: raíz de 62 entradas (varios sectores{" y cadena de clústeres" if fat == 32 else ""}): 4 páginas de 20')
     for _ in range(3):
         pulsa(m, 0x02)                    # izquierda: de la 1 a la 4, 3 y 2
     pan = m.pantalla()
-    comprobar(cabecera(pan) == 'Raíz 2/4' and lista(pan) == [f'J{i:03d}' for i in range(14, 30)] and cursor_en(pan, 'J014'),
-              f'FAT{fat}: izquierda da la vuelta (1 -> 4 -> 3 -> 2) y la página 2 son J014-J029')
+    comprobar(cabecera(pan) == 'Raíz 2/4' and lista(pan) == [f'J{i:03d}' for i in range(18, 38)] and cursor_en(pan, 'J018'),
+              f'FAT{fat}: izquierda da la vuelta (1 -> 4 -> 3 -> 2) y la página 2 son J018-J037 (empieza a mitad de un bloque de 16)')
     pulsa(m, 0x01)
     pulsa(m, 0x01)
     pan = m.pantalla()
-    comprobar(cabecera(pan) == 'Raíz 4/4' and lista(pan) == [f'J{i:03d}' for i in range(46, 60)],
-              f'FAT{fat}: derecha dos veces: la última página, con 14')
+    comprobar(cabecera(pan) == 'Raíz 4/4' and lista(pan) == ['J058', 'J059'] and cursor_en(pan, 'J058'),
+              f'FAT{fat}: derecha dos veces: la última página, con 2')
     comprobar(solo_lectura(m), f'FAT{fat}: solo lectura')
 
 class SDmuda(SD):
@@ -323,7 +348,7 @@ for nombre, prg16, chr8, mapper, r132, r133, r134, rbf in (
         ('DUDE.NES', 8, 8, 4, 7, 7, 0, rbf100)):
     _, prg, chr_ = dict(ROMS)[nombre]
     m = menu3(img3, nombre)
-    comprobar(('▶' + nombre.split('.')[0]) in m.pantalla(), f'{nombre}: el cursor llega a la entrada')
+    comprobar(cursor_en(m.pantalla(), nombre.split('.')[0]), f'{nombre}: el cursor llega a la entrada')
     ok = lanzar(m)
     comprobar(ok and m.mapper == mapper and m.cpu.pc < 0x0800,
               f'{nombre}: reg 131 = {mapper} (el de la cabecera), escrito desde la RAM')
@@ -346,7 +371,7 @@ for nombre, prg16, chr8, mapper, r132, r133, r134, rbf in (
         m.reset_consola()
         m.correr(PASOS, nmi_cada=9000)
         pan = m.pantalla()
-        comprobar('Arranque: vuelta de juego' in pan and contadores(m) == (2, 0, 1) and ('▶' + nombre.split('.')[0]) in pan,
+        comprobar('Arr: vuelta de juego' in pan and contadores(m) == (2, 0, 1) and cursor_en(pan, nombre.split('.')[0]),
                   f'{nombre}: tras el reset, «vuelta de juego» 2/0/1 y el cursor sobre el juego')
 
 for nombre, mensaje in (('NOTAS.TXT', 'No es una ROM iNES'), ('SINRBF.NES', 'Mapper sin RBF: 41'), ('FALTA.NES', 'No encuentro el RBF 101')):
@@ -356,7 +381,7 @@ for nombre, mensaje in (('NOTAS.TXT', 'No es una ROM iNES'), ('SINRBF.NES', 'Map
     comprobar(not ok and mensaje in m.pantalla() and m.ppu_mask & 0x08 and not m.fpga_cfgs[m.n_cfg:],
               f'{nombre}: no se lanza, «{mensaje}», el FPGA no se toca y el menú sigue')
     toca(m, 0x08)
-    comprobar('▶' in m.pantalla() and estado(m, 'en_juego') == 0, f'{nombre}: el cursor se sigue moviendo')
+    comprobar(not sin_cursor(m.pantalla()) and estado(m, 'en_juego') == 0, f'{nombre}: el cursor se sigue moviendo')
 m, ok = arrancar(img3)
 m.correr(PASOS, nmi_cada=9000)
 lanzo = lanzar(m)
@@ -407,9 +432,9 @@ comprobar(cursor_en(m.pantalla(), 'Juegos/'), 'el cursor llega a Juegos/')
 pulsa(m, 0x80, 2_000_000)
 pan = m.pantalla()
 comprobar(cabecera(pan) == 'Juegos 1/3' and cursor_en(pan, 'Mapper 4 (MMC3)/')
-          and lista(pan) == ['Mapper 4 (MMC3)/', 'Vacía/'] + [f'Juego de prueba número {i:02d}' for i in range(14)],
-          'dentro de Juegos: cabecera «Juegos 1/3», carpetas, acentos, 16 por página; el borrado no sale')
-comprobar(m.rojas() == {9}, f'la fila del cursor (la 9) va en rojo y las demás no ({sorted(m.rojas())})')
+          and lista(pan) == ['Mapper 4 (MMC3)/', 'Vacía/'] + [f'Juego de prueba número {i:02d}' for i in range(18)],
+          'dentro de Juegos: cabecera «Juegos 1/3», carpetas, acentos, 20 por página; el borrado no sale')
+comprobar(m.rojas() == {LISTA0}, f'la fila del cursor (la {LISTA0}) va en rojo y las demás no ({sorted(m.rojas())})')
 toca(m, 0x08)
 m.correr(150_000, nmi_cada=9000)
 pan = m.pantalla()
@@ -419,19 +444,19 @@ for _ in range(20):
     toca(m, 0x04)
 m.correr(150_000, nmi_cada=9000)
 pan = m.pantalla()
-comprobar(cabecera(pan) == 'Juegos 1/3' and cursor_en(pan, 'Juego de prueba número 13') and m.rojas() == {24},
+comprobar(cabecera(pan) == 'Juegos 1/3' and cursor_en(pan, 'Juego de prueba número 17') and m.rojas() == {LISTA1},
           f'abajo hasta el final: se para en la última fila de la página, que va en rojo ({sorted(m.rojas())})')
-for _ in range(15):
+for _ in range(FILAS):
     toca(m, 0x08)
 m.correr(150_000, nmi_cada=9000)
-comprobar(cursor_en(m.pantalla(), 'Mapper 4 (MMC3)/') and m.rojas() == {9}, 'y arriba vuelve a la primera fila')
+comprobar(cursor_en(m.pantalla(), 'Mapper 4 (MMC3)/') and m.rojas() == {LISTA0}, 'y arriba vuelve a la primera fila')
 pulsa(m, 0x02)
-comprobar(cabecera(m.pantalla()) == 'Juegos 3/3' and cursor_en(m.pantalla(), 'Juego de prueba número 30') and m.rojas() == {9},
+comprobar(cabecera(m.pantalla()) == 'Juegos 3/3' and cursor_en(m.pantalla(), 'Juego de prueba número 38') and m.rojas() == {LISTA0},
           'izquierda desde la página 1: la 3 (dando la vuelta), con la fila del cursor en rojo')
 pulsa(m, 0x01)
 comprobar(cabecera(m.pantalla()) == 'Juegos 1/3' and cursor_en(m.pantalla(), 'Mapper 4 (MMC3)/'), 'derecha: vuelve a la 1')
 pulsa(m, 0x01)
-comprobar(cabecera(m.pantalla()) == 'Juegos 2/3' and cursor_en(m.pantalla(), 'Juego de prueba número 14'), 'derecha: página 2')
+comprobar(cabecera(m.pantalla()) == 'Juegos 2/3' and cursor_en(m.pantalla(), 'Juego de prueba número 18'), 'derecha: página 2')
 pulsa(m, 0x02)
 toca(m, 0x04)
 pulsa(m, 0x80, 1_000_000)
@@ -443,7 +468,7 @@ toca(m, 0x08)
 pulsa(m, 0x80, 1_000_000)
 pan = m.pantalla()
 comprobar(cabecera(pan) == 'Mapper 4 (MMC3) 1/1' and 'Súper Prueba ñ (España)' in lista(pan), 'nombre largo con ú y ñ')
-comprobar(lista(pan) == ['Olcü aeiou CAO', 'Súper Prueba ñ (España)', 'Un nombre larguísimo que no…', 'zelda'],
+comprobar(lista(pan) == ['Olcü aeiou CAO', 'Súper Prueba ñ (España)', 'Un nombre larguísimo que no cabe en la pantalla'[:29] + '…', 'zelda'],
           f'sin «._» de macOS ni ocultos; cortado con «…»; «zelda» (8.3 en minúsculas); otros acentos sin acento: {lista(pan)}')
 comprobar(solo_lectura(m), 'navegar por carpetas: solo lectura')
 ir_a_nombre(m, 'Súper Prueba ñ (España)')
@@ -455,7 +480,7 @@ comprobar(ok and m.mapper == 4 and bytes(m.prgrom[:len(prg)]) == prg and bytes(m
 m.reset_consola()
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
-comprobar('Arranque: vuelta de juego' in pan and cabecera(pan) == 'Mapper 4 (MMC3) 1/1' and cursor_en(pan, 'Súper Prueba ñ (España)'),
+comprobar('Arr: vuelta de juego' in pan and cabecera(pan) == 'Mapper 4 (MMC3) 1/1' and cursor_en(pan, 'Súper Prueba ñ (España)'),
           'tras el reset: vuelve a la subcarpeta con el cursor sobre el juego')
 pulsa(m, 0x40, 2_000_000)
 comprobar(cursor_en(m.pantalla(), 'Mapper 4 (MMC3)/') and cabecera(m.pantalla()) == 'Juegos 1/3', 'B: a Juegos, cursor sobre la subcarpeta')
@@ -463,7 +488,7 @@ pulsa(m, 0x40, 1_000_000)
 comprobar(cursor_en(m.pantalla(), 'Juegos/') and cabecera(m.pantalla()) == 'Raíz 1/1', 'B: a la raíz, cursor sobre Juegos')
 m.cpu.reset()
 m.correr(PASOS, nmi_cada=9000)
-comprobar('Arranque: reset' in m.pantalla() and 'Raíz' in m.pantalla(), 'reset en el menú: sigue en la carpeta (raíz)')
+comprobar('Arr: reset' in m.pantalla() and 'Raíz' in m.pantalla(), 'reset en el menú: sigue en la carpeta (raíz)')
 comprobar(fsck(m) == [] and leer_archivo(m, 'EDFC/SAVE/Súper Prueba ñ (España).srm') == bytes([0xFF]) * 8192,
           'la partida del juego de la subcarpeta: «Súper Prueba ñ (España).srm», y la FAT sin errores')
 
@@ -500,9 +525,11 @@ def imagen5(nombre, fat=32, relleno=0, ocupar=False, sin_save=False):
         subprocess.run(['mcopy', '-i', dest, str(f), '::RELLENO.BIN'], check=True)
     return img
 
-def encender(img_bytes, prgram=None, sdhc=True, sd=None):
+def encender(img_bytes, prgram=None, sdhc=True, sd=None, diag=DIAG):
     m = Maquina(bios, sd or SD(img_bytes, sdhc=sdhc), prgram=prgram)
     ok = m.arrancar_bios() == 'parada' and m.cpu.pc == 0x8000
+    if diag and prgram is None:               # con la RAM de antes, las opciones son las que tenía
+        diag_on(m)
     m.n_log = len(m.log)
     m.correr(PASOS, nmi_cada=9000)
     m.n_cfg = len(m.fpga_cfgs)
@@ -547,7 +574,7 @@ comprobar(not [e for e in m.log if e[0] == 'ESCRITURA_EN_FLASH'], 'nada escrito 
 PAT = bytes((i * 11 + 3) & 0xFF for i in range(8192))
 m.prgram[:0x2000] = PAT                    # lo que guarda el juego
 pan = volver(m)
-comprobar('Arranque: vuelta de juego' in pan and 'Partida guardada' in pan and cursor_en(pan, JP),
+comprobar('Arr: vuelta de juego' in pan and 'Partida guardada' in pan and cursor_en(pan, JP),
           'RESET en el juego: «Partida guardada», con el cursor sobre el juego')
 comprobar(leer_archivo(m, f'EDFC/SAVE/{JP}.srm') == PAT and not marca(m) and fsck(m) == [],
           'el .srm tiene lo que dejó el juego, la marca se borra y la FAT sigue bien')
@@ -563,7 +590,7 @@ ram = bytearray(m.prgram)
 ram[0x12000:] = bytes(len(ram) - 0x12000)  # al encender, la BIOS vuelve a cargar el OS
 m2, ok = encender(bytes(m.sd.img), prgram=ram)
 pan = m2.pantalla()
-comprobar(ok and 'Arranque: frío (BIOS)' in pan and 'Partida guardada' in pan and leer_archivo(m2, f'EDFC/SAVE/{JP}.srm') == PAT2
+comprobar(ok and 'Arr: frío (BIOS)' in pan and 'Partida guardada' in pan and leer_archivo(m2, f'EDFC/SAVE/{JP}.srm') == PAT2
           and not marca(m2) and fsck(m2) == [], 'apagado dentro del juego (RAM con pila): al encender se guarda la partida')
 m3, ok = encender(bytes(m.sd.img))           # RAM sin pila: llega a cero, no hay marca
 comprobar(ok and 'Partida' not in m3.pantalla() and solo_lectura(m3), 'encendido con la RAM a cero: no escribe nada')
@@ -794,10 +821,10 @@ img6 = imagen6('e6.img')
 m, ok = arrancar(img6)
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
-comprobar(cabecera(pan) == 'Raíz 1/2' and lista(pan) == ORDEN6[:16],
+comprobar(cabecera(pan) == 'Raíz 1/1' and lista(pan) == ORDEN6,
           f'orden alfabético: carpetas primero, sin mayúsculas ni acentos, «Final Fantasy» < «II», ñ tras la n: {lista(pan)}')
 pulsa(m, 0x01)
-comprobar(cabecera(m.pantalla()) == 'Raíz 2/2' and lista(m.pantalla()) == ORDEN6[16:], 'página 2 del orden')
+comprobar(cabecera(m.pantalla()) == 'Raíz 1/1' and lista(m.pantalla()) == ORDEN6, 'con una sola página (18 entradas de 20), derecha no cambia nada')
 pulsa(m, 0x02)
 m.correr(300_000, nmi_cada=9000)
 comprobar(fila25(m.pantalla()) == '', 'cursor sobre una carpeta: la fila de información queda vacía')
@@ -845,8 +872,8 @@ comprobar(cursor_en(m.pantalla(), 'DUDE'), 'Select+izquierda otra vez: a la letr
 ir_a_nombre(m, 'SINRBF')
 con_select(m, 0x01)
 con_select(m, 0x01)
-comprobar(cursor_en(m.pantalla(), 'Ábaco/') and cabecera(m.pantalla()) == 'Raíz 1/2',
-          'Select+derecha en la última letra: vuelve al principio (y cambia de página)')
+comprobar(cursor_en(m.pantalla(), 'Ábaco/') and cabecera(m.pantalla()) == 'Raíz 1/1',
+          'Select+derecha en la última letra: vuelve al principio')
 
 m, ok = arrancar(img6)                      # último juego: al encender con la RAM con pila
 m.correr(PASOS, nmi_cada=9000)
@@ -858,12 +885,12 @@ ram = bytearray(m.prgram)
 ram[0x12000:] = bytes(len(ram) - 0x12000)
 m2, ok2 = encender(bytes(m.sd.img), prgram=ram)
 pan = m2.pantalla()
-comprobar(ok and 'Arranque: frío (BIOS)' in pan and cabecera(pan) == 'Ábaco 1/1' and cursor_en(pan, 'Sin pila'),
+comprobar(ok and 'Arr: frío (BIOS)' in pan and cabecera(pan) == 'Ábaco 1/1' and cursor_en(pan, 'Sin pila'),
           'al encender (RAM con pila): abre la carpeta del último juego con el cursor sobre él')
 pulsa(m2, 0x40, 1_000_000)
-comprobar(cabecera(m2.pantalla()) == 'Raíz 1/2' and cursor_en(m2.pantalla(), 'Ábaco/'), 'y B vuelve a la raíz con el cursor sobre la carpeta')
+comprobar(cabecera(m2.pantalla()) == 'Raíz 1/1' and cursor_en(m2.pantalla(), 'Ábaco/'), 'y B vuelve a la raíz con el cursor sobre la carpeta')
 m3, ok3 = encender(bytes(m.sd.img))
-comprobar(cabecera(m3.pantalla()) == 'Raíz 1/2' and cursor_en(m3.pantalla(), 'Ábaco/'), 'con la RAM a cero: la raíz')
+comprobar(cabecera(m3.pantalla()) == 'Raíz 1/1' and cursor_en(m3.pantalla(), 'Ábaco/'), 'con la RAM a cero: la raíz')
 
 # ------------------------------------------------------------------ etapa 7: modo banco (EDFC/BANCO.TXT)
 def codigo_banco(pan):
@@ -895,7 +922,7 @@ img7 = imagen7('e7.img')
 m, ok = arrancar(img7)
 m.correr(PASOS + 1_000_000, nmi_cada=9000)
 pan = m.pantalla()
-comprobar(titulo_banco(pan) == 'Modo banco  1/4' and 'JUEGO.NES' in pan and fila25(pan) == '' and codigo_banco(pan) == 0,
+comprobar(titulo_banco(pan) == 'Modo banco  1/4' and 'JUEGO.NES' in pan and fila_texto(pan, 25) == '' and codigo_banco(pan) == 0,
           f'con BANCO.TXT: pantalla de banco, entrada 1/4 (sin la línea vacía ni el comentario), código 0: {titulo_banco(pan)}')
 comprobar(any('Mapper 0  32K+8K' in l for l in pan.split('\n')) and m.rojas() == set(), 'información de la entrada; sin rojo')
 comprobar(solo_lectura(m), 'la pantalla de banco no escribe en la tarjeta')
@@ -920,7 +947,7 @@ m.n_cfg = len(m.fpga_cfgs)
 lanzo = lanzar(m, 0x10)
 m.correr(500_000, nmi_cada=9000)
 pan = m.pantalla()
-comprobar(not lanzo and titulo_banco(pan) == 'Modo banco  4/4' and fila25(pan) == 'No encuentro el archivo'
+comprobar(not lanzo and titulo_banco(pan) == 'Modo banco  4/4' and fila_texto(pan, 25) == 'No encuentro el archivo'
           and not m.fpga_cfgs[m.n_cfg:], 'Start sobre ella: no lanza, pasa a la 4 y dice por qué en la fila 25')
 pulsa(m, 0x01, 2_000_000)
 pan = m.pantalla()
@@ -1150,7 +1177,7 @@ comprobar(lat and lat[0][0] >= 6 and any(not pan for _, pan in lat),
           f'{sum(1 for _, p in lat if not p)} con la pantalla apagada)')
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
-comprobar('Disco FDS guardado' in pan and 'Arranque: vuelta de juego' in pan, f'F4: al volver, «Disco FDS guardado» ({fila25(pan)})')
+comprobar('Disco FDS guardado' in pan and 'Arr: vuelta de juego' in pan, f'F4: al volver, «Disco FDS guardado» ({fila25(pan)})')
 comprobar(leer_archivo(m, 'Disco F4.fds') == fds_esperado,
           'F4: el .fds de la SD = el disco con lo que escribió el juego y las lecturas otra vez como estaban')
 comprobar(len(escrituras(m)) - n24 == len(dif) and fsck(m) == [],
@@ -1173,7 +1200,7 @@ comprobar(not escrituras(m3) and m3.prgram[0x10180:0x10184] != b'N8FD' and 'Disc
 
 # ------------------------------------------------------------------ opciones: volumen del sonido de expansión
 def fila_vol(pan):
-    return next((l[3:].strip() for l in pan.split('\n') if l[:2] == '12'), '')
+    return fila_texto(pan, 10)
 def vol_txt(paso):
     v = paso - 4
     return '◀ ' + (' 0' if v == 0 else f'{v:+d}') + ' ▶  ' + '█' * (paso + 1) + '-' * (8 - paso)
@@ -1185,13 +1212,17 @@ def sel_start(m):
 def opc_guardado(m):
     r = m.prgram[0x10120:0x10126]
     return bytes(r[:4]) == b'N8OP' and r[5] == (0x5A + r[4]) & 0xFF and r[4]
+def opc_bits_guardados(m):
+    """Las opciones del banco 8 ($6126 y su suma + $A5 en $6127): el valor si cuadran, None si no."""
+    r = m.prgram[0x10126:0x10128]
+    return r[0] if (r[0] + 0xA5) & 0xFF == r[1] else None
 m = menu3(img3, 'JUEGO.NES')
 pan0 = m.pantalla()
 sel_start(m)
 pan = m.pantalla()
 comprobar(m.mapper == 0xFF and 'Opciones' in pan and 'Volumen del cartucho' in pan and fila_vol(pan) == vol_txt(4)
-          and m.ppu_mask & 0x08 and not any(l[4:5] == '▶' for l in pan.split('\n') if 9 <= int(l[:2]) <= 24),
-          f'Select+Start: la pantalla de opciones, con el volumen calibrado («{fila_vol(pan)}») y sin lanzar nada')
+          and m.ppu_mask & 0x08 and 'Diagnóstico' in pan and m.rojas() == {8},
+          f'Select+Start: la pantalla de opciones, con el volumen calibrado («{fila_vol(pan)}»), la opción elegida en rojo y sin lanzar nada')
 for _ in range(3):
     toca(m, 0x01)
 comprobar(fila_vol(m.pantalla()) == vol_txt(7), f'▶ tres veces: +3 («{fila_vol(m.pantalla())}»)')
@@ -1207,7 +1238,7 @@ toca(m, 0x01)
 pulsa(m, 0x40, 300_000)
 pan = m.pantalla()
 def lista_y_cabecera(pan):
-    return [l for l in pan.split('\n') if 7 <= int(l[:2]) <= 24]
+    return [l for l in pan.split('\n') if 3 <= int(l[:2]) <= 25]
 comprobar(lista_y_cabecera(pan) == lista_y_cabecera(pan0) and cursor_en(pan, 'JUEGO') and opc_guardado(m) == 1,
           'B: vuelve a la lista igual que estaba (cursor incluido) y guarda el paso 1 (-3) en el banco 8 con firma y suma')
 comprobar(solo_lectura(m) and m.mapper == 0xFF, 'opciones: la SD solo se lee y no se lanza nada')
@@ -1246,6 +1277,240 @@ for nombre in ('JUEGO.NES', 'MMC3.NES', 'TRAINER.NES'):
     n18 = sum(1 for e in m.log[m.n_log:] if e[0] == 'SD_CMD18') - n18
     comprobar(ok and bytes(m.prgrom[:len(prg)]) == prg and bytes(m.chr[:len(chr_)]) == chr_ and n18 >= 4,
               f'{nombre} fragmentada: PRG y CHR iguales, {n18} lecturas múltiples (RBF + 3 tramos de la ROM)')
+
+# ------------------------------------------------------------------ interfaz: pantalla limpia, diagnóstico opcional, 20 filas, 30 letras
+sys.path.insert(0, str(RAIZ / 'os/herramientas'))
+import fuente as fuentemod
+
+CICLOS = [  # ciclos base de cada opcode oficial del 6502 (0 = no oficial)
+    7, 6, 0, 0, 0, 3, 5, 0, 3, 2, 2, 0, 0, 4, 6, 0,   2, 5, 0, 0, 0, 4, 6, 0, 2, 4, 0, 0, 0, 4, 7, 0,
+    6, 6, 0, 0, 3, 3, 5, 0, 4, 2, 2, 0, 4, 4, 6, 0,   2, 5, 0, 0, 0, 4, 6, 0, 2, 4, 0, 0, 0, 4, 7, 0,
+    6, 6, 0, 0, 0, 3, 5, 0, 3, 2, 2, 0, 3, 4, 6, 0,   2, 5, 0, 0, 0, 4, 6, 0, 2, 4, 0, 0, 0, 4, 7, 0,
+    6, 6, 0, 0, 0, 3, 5, 0, 4, 2, 2, 0, 5, 4, 6, 0,   2, 5, 0, 0, 0, 4, 6, 0, 2, 4, 0, 0, 0, 4, 7, 0,
+    0, 6, 0, 0, 3, 3, 3, 0, 2, 0, 2, 0, 4, 4, 4, 0,   2, 6, 0, 0, 4, 4, 4, 0, 2, 5, 2, 0, 0, 5, 0, 0,
+    2, 6, 2, 0, 3, 3, 3, 0, 2, 2, 2, 0, 4, 4, 4, 0,   2, 5, 0, 0, 4, 4, 4, 0, 2, 4, 2, 0, 4, 4, 4, 0,
+    2, 6, 0, 0, 3, 3, 5, 0, 2, 2, 2, 0, 4, 4, 6, 0,   2, 5, 0, 0, 0, 4, 6, 0, 2, 4, 0, 0, 0, 4, 7, 0,
+    2, 6, 0, 0, 3, 3, 5, 0, 2, 2, 2, 0, 4, 4, 6, 0,   2, 5, 0, 0, 0, 4, 6, 0, 2, 4, 0, 0, 0, 4, 7, 0]
+RAMAS = {0x10, 0x30, 0x50, 0x70, 0x90, 0xB0, 0xD0, 0xF0}                         # saltos condicionales: +1 si saltan
+MAS_UNO = {0x1D, 0x3D, 0x5D, 0x7D, 0xBD, 0xDD, 0xFD, 0xBC, 0x19, 0x39, 0x59, 0x79, 0xB9, 0xD9, 0xF9, 0xBE,
+           0x11, 0x31, 0x51, 0x71, 0xB1, 0xD1, 0xF1}                             # lecturas indexadas: +1 si cruzan página (aquí, siempre)
+
+class Vigilante:
+    """Se engancha a una Maquina: estima los ciclos que pasan desde cada NMI (cota superior) y anota, de las
+    escrituras a la PPU con la pantalla encendida, cuántos ciclos después de la NMI caen; y las escrituras a PPUMASK."""
+    def __init__(self, m):
+        self.m = m
+        self.desde_nmi = 0
+        self.max_ppu = 0                  # ciclos tras la NMI de la última escritura a la PPU en un fotograma (máximo)
+        self.fuera = 0                    # escrituras a $2006/$2007 con la pantalla encendida pasado el presupuesto
+        self.apaga = 0                    # escrituras a PPUMASK que apagan el fondo
+        self.mask = []
+        cpu = m.cpu
+        self._paso, self._nmi, self._wr = cpu.paso, cpu.nmi, cpu.wr
+        cpu.paso, cpu.nmi, cpu.wr = self.paso, self.nmi, self.wr
+    def quitar(self):
+        cpu = self.m.cpu
+        cpu.paso, cpu.nmi, cpu.wr = self._paso, self._nmi, self._wr
+    def paso(self):
+        cpu = self.m.cpu
+        op = self.m.rd(cpu.pc) if cpu.pc < 0x2000 or cpu.pc >= 0x6000 else 0xEA
+        pc0 = cpu.pc
+        r = self._paso()
+        c = CICLOS[op] or 3
+        if op in RAMAS and cpu.pc != ((pc0 + 2) & 0xFFFF):
+            c += 1
+        if op in MAS_UNO:
+            c += 1
+        self.desde_nmi += c
+        return r
+    def nmi(self):
+        self.desde_nmi = 7
+        self._nmi()
+    def wr(self, a, v):
+        if 0x2000 <= a < 0x4000:
+            r = a & 7
+            if r == 1:
+                self.mask.append(v)
+                if not v & 0x08:
+                    self.apaga += 1
+            if r in (6, 7) and self.m.ppu_mask & 0x08:
+                self.max_ppu = max(self.max_ppu, self.desde_nmi)
+                if self.desde_nmi > 2270:
+                    self.fuera += 1
+        self._wr(a, v)
+
+def nombres_filas(pan, desde=LISTA0, hasta=LISTA1):
+    return [t for _, t in filas_pan(pan, desde, hasta)]
+
+# --- de fábrica: pantalla limpia
+m, ok = arrancar(img3, diag=False)
+m.correr(PASOS, nmi_cada=9000)
+pan = m.pantalla()
+comprobar(ok and 'OpenFirmware N8 v0.6.6' in fila_texto(pan, 2), f'título: «{fila_texto(pan, 2)}» (la versión de os/src/version.inc)')
+comprobar(fila_texto(pan, 3) == '' and fila_texto(pan, 5) == '' and 'Arr:' not in pan and 'SD:' not in pan and 'Mando' not in pan,
+          'de fábrica el diagnóstico está oculto: sin «Arr:», «SD:» ni «Mando:» y las filas 3 y 5 vacías')
+comprobar(fila_texto(pan, FILA_AYUDA) == 'A abrir  B volver  ◀▶ página', f'la ayuda va en la fila 27: «{fila_texto(pan, FILA_AYUDA)}»')
+comprobar(cabecera(pan) == 'Raíz 1/1' and cursor_en(pan, 'EDFC/') and m.rojas() == {LISTA0} and contadores(m) == (1, 0, 0),
+          'cabecera en la fila 4, la lista desde la 6 y la fila elegida en rojo')
+m.pad = 0x80 | 0x20
+m.correr(60_000, nmi_cada=9000)
+comprobar('Mando' not in m.pantalla(), 'sin diagnóstico el mando no se pinta')
+m.pad = 0
+chr_ppu = bytes(m.chr[m._chr_dir(a)] for a in range(0x1000))
+comprobar(chr_ppu == fuentemod.chr_completo() and len(fuentemod.glifos()) == 1024,
+          'la fuente comprimida (1 KiB de glifos): subir_fuente deja en la PPU los mismos 256 tiles que la fuente entera')
+m3, _ = arrancar(img32, diag=False)
+m3.sd.__class__ = SDmuda
+m3.correr(PASOS, nmi_cada=9000)
+p3 = m3.pantalla()
+comprobar('SD: error 01 R1=FF' in fila_texto(p3, 5) and 'Mando' not in p3 and fila_texto(p3, 3) == '',
+          'tarjeta que falla, sin diagnóstico: la fila de la SD con el error aparece igual')
+
+# --- N8OP: el volumen vale aunque no estén las opciones; las opciones solo con su suma
+def con_n8op(volumen, bits=None, suma=None):
+    m, _ = arrancar(img3, diag=False)
+    n = bytearray(b'N8OP') + bytes([volumen, (volumen + 0x5A) & 0xFF])
+    if bits is not None:
+        n += bytes([bits, (bits + 0xA5) & 0xFF if suma is None else suma])
+    m.prgram[0x10120:0x10120 + len(n)] = n
+    m.correr(PASOS, nmi_cada=9000)
+    return m
+vol_dir = etiquetas['vol_reg']
+m = con_n8op(6)
+comprobar(m.ram[vol_dir] == 6 and 'Arr:' not in m.pantalla(), 'N8OP viejo (sin opciones): el volumen vale (6) y el diagnóstico queda oculto')
+m = con_n8op(7, bits=1, suma=0)
+comprobar(m.ram[vol_dir] == 7 and 'Arr:' not in m.pantalla(), 'N8OP con la suma de las opciones mal: diagnóstico oculto, volumen bien')
+m = con_n8op(2, bits=1)
+comprobar(m.ram[vol_dir] == 2 and 'Arr: frío (BIOS)' in m.pantalla() and 'Mando:' in m.pantalla(), 'N8OP con diagnóstico = 1 y su suma: se ve')
+m = con_n8op(3, bits=0)
+comprobar(m.ram[vol_dir] == 3 and 'Arr:' not in m.pantalla(), 'N8OP con diagnóstico = 0: oculto')
+
+# --- la opción: Select+Start, abajo, derecha (Sí), B; sobrevive a un reset
+m, _ = arrancar(img3, diag=False)
+m.correr(PASOS, nmi_cada=9000)
+pan0 = m.pantalla()
+v = Vigilante(m)
+sel_start(m)
+pan = m.pantalla()
+comprobar('Opciones' in pan and fila_texto(pan, 18) == '◀ No ▶' and m.rojas() == {8}, f'opciones: Diagnóstico «{fila_texto(pan, 18)}», elegido el volumen (rojo)')
+toca(m, 0x04)
+m.correr(60_000, nmi_cada=9000)
+comprobar(m.rojas() == {16}, 'abajo: la opción elegida (en rojo) es Diagnóstico')
+toca(m, 0x01)
+m.correr(60_000, nmi_cada=9000)
+comprobar(fila_texto(m.pantalla(), 18) == '◀ Sí ▶' and fila_vol(m.pantalla()) == vol_txt(4), 'derecha: Sí (y el volumen no cambia)')
+comprobar(v.fuera == 0, f'la pantalla de opciones escribe en la PPU solo en el VBlank (máximo {v.max_ppu} ciclos tras la NMI)')
+v.quitar()
+pulsa(m, 0x40, 400_000)
+pan = m.pantalla()
+comprobar('Arr: frío (BIOS)' in pan and 'SD: SDHC FAT32' in pan and 'Mando:' in pan and 'Opciones' not in pan
+          and fila_texto(pan, FILA_AYUDA).startswith('Mando:') and opc_bits_guardados(m) == 1 and opc_guardado(m) == 4
+          and nombres_filas(pan, 6, 25) == nombres_filas(pan0, 6, 25) and cursor_en(pan, 'EDFC/'),
+          'B: el diagnóstico aparece (arranque, contadores, SD, mando en vivo), la ayuda cede la fila 27, la lista sigue igual y se guarda')
+comprobar(re.search(r'01 00 00$', fila_texto(pan, 3)) is not None, f'contadores en las columnas 23-30: «{fila_texto(pan, 3)}»')
+m.pad = 0x40                              # B: en la raíz no hace nada
+m.correr(60_000, nmi_cada=9000)
+m.pad = 0
+comprobar('Mando: - B - - - - - -' in m.pantalla(), 'el mando en vivo')
+m.cpu.reset()
+m.correr(PASOS, nmi_cada=9000)
+comprobar('Arr: reset' in m.pantalla() and fila_texto(m.pantalla(), FILA_AYUDA).startswith('Mando:'), 'tras un reset el diagnóstico sigue a la vista (guardado en el banco 8)')
+sel_start(m)
+toca(m, 0x08)
+m.correr(60_000, nmi_cada=9000)
+comprobar(m.rojas() == {16} or m.rojas() == {8}, 'arriba/abajo alternan la opción')
+if m.rojas() != {16}:
+    toca(m, 0x04)
+    m.correr(60_000, nmi_cada=9000)
+toca(m, 0x02)
+m.correr(60_000, nmi_cada=9000)
+pulsa(m, 0x10, 400_000)
+pan = m.pantalla()
+comprobar('Arr:' not in pan and 'Mando' not in pan and fila_texto(pan, 3) == '' and fila_texto(pan, 5) == '' and opc_bits_guardados(m) == 0
+          and fila_texto(pan, FILA_AYUDA) == 'A abrir  B volver  ◀▶ página' and nombres_filas(pan, 6, 25) == nombres_filas(pan0, 6, 25),
+          'izquierda en Diagnóstico y Start: otra vez oculto (y la ayuda vuelve a la fila 27)')
+
+# --- 20 filas por página y nombres de 30 letras, con los bloques de 16 de la caché
+LETRAS = [(f'{chr(65 + i // 3)}{i % 3}.NES', 16 + i) for i in range(66)]            # A0 ... V2
+m, _ = arrancar(imagen('letras.img', 32, True, LETRAS), diag=False)
+m.correr(PASOS + 1_500_000, nmi_cada=9000)
+pan = m.pantalla()
+filas = [int(l[:2]) for l in pan.split('\n') if LISTA0 <= int(l[:2]) <= LISTA1]
+comprobar(cabecera(pan) == 'Raíz 1/4' and filas == list(range(LISTA0, LISTA1 + 1)) and len(lista(pan)) == FILAS
+          and lista(pan)[:3] == ['EDFC/', 'PRUEBAS/', 'A0'] and lista(pan)[-1] == 'F2',
+          f'20 filas (6-25), 68 entradas = 4 páginas de 20: «{lista(pan)[-1]}» al final de la primera')
+ir_a_nombre(m, 'M1')
+con_select(m, 0x02)
+pan = m.pantalla()
+comprobar(cabecera(pan) == 'Raíz 2/4' and cursor_en(pan, 'M0') and m.rojas() == {LISTA0 + 18},
+          'Select+izquierda en «M1»: al principio de la M (puesto 38: página 2, fila 18)')
+con_select(m, 0x02)
+comprobar(cursor_en(m.pantalla(), 'L0') and cabecera(m.pantalla()) == 'Raíz 2/4', 'otra vez: «L0» (puesto 35)')
+ir_a_nombre(m, 'S2')
+con_select(m, 0x01)
+comprobar(cursor_en(m.pantalla(), 'T0') and cabecera(m.pantalla()) == 'Raíz 3/4', 'Select+derecha en «S2»: «T0» (puesto 59, última fila de la página 3)')
+con_select(m, 0x01)
+comprobar(cursor_en(m.pantalla(), 'U0') and cabecera(m.pantalla()) == 'Raíz 4/4', 'y otra vez: «U0» (puesto 62, página 4)')
+comprobar(solo_lectura(m), 'saltos por letra: solo lectura')
+
+L30 = 'A' * 10 + 'b' * 20
+L31 = 'C' * 10 + 'd' * 21
+L40 = 'E' * 10 + 'f' * 30
+m, _ = arrancar(imagen('largos.img', 32, True, [(L30 + '.nes', 16), (L31 + '.nes', 17), (L40 + '.nes', 18), ('Corto.nes', 19)]), diag=False)
+m.correr(PASOS, nmi_cada=9000)
+pan = m.pantalla()
+nombres = lista(pan)
+comprobar(L30 in nombres and (L31[:29] + '…') in nombres and (L40[:29] + '…') in nombres and 'Corto' in nombres,
+          f'nombre de 30 letras entero; con 31 o más, 29 y «…»: {nombres[2:]}')
+fila30 = next(i for i, (r, tx) in enumerate(filas_pan(pan, LISTA0, LISTA1)) if tx.strip() == L30)
+dir_nt = (LISTA0 + fila30) * 32
+comprobar(bytes(m.nt[dir_nt:dir_nt + 32]) == b' ' + L30.encode() + b' ', 'el nombre de 30 letras ocupa las columnas 1-30 de la nametable (la 0 y la 31, en blanco)')
+
+# --- sin parpadeo y dentro del VBlank: cambiar de carpeta, de página y mover el cursor
+def vigilado(img, diag):
+    m, _ = arrancar(img, diag=diag)
+    m.correr(PASOS, nmi_cada=9000)
+    return m, Vigilante(m)
+for diag in (False, True):
+    m, v = vigilado(img4, diag)
+    ir_a_nombre(m, 'Juegos/')
+    pulsa(m, 0x80, 2_000_000)                   # entra en Juegos (42 entradas)
+    comprobar(cabecera(m.pantalla()) == 'Juegos 1/3', f'(diag={diag}) entra en Juegos')
+    for _ in range(4):
+        toca(m, 0x04)
+    pulsa(m, 0x01)
+    pulsa(m, 0x01)
+    for _ in range(3):
+        toca(m, 0x08)
+    m.correr(150_000, nmi_cada=9000)
+    pulsa(m, 0x40, 2_000_000)                   # B: a la raíz
+    comprobar(cabecera(m.pantalla()) == 'Raíz 1/1', f'(diag={diag}) B: la raíz')
+    m.pad = 0x04
+    m.correr(30 * 9000, nmi_cada=9000)          # abajo mantenido
+    m.pad = 0
+    m.correr(150_000, nmi_cada=9000)
+    comprobar(v.apaga == 0, f'(diag={diag}) cambiar de carpeta, de página y mover el cursor no apagan la pantalla (escrituras a PPUMASK: {len(v.mask)}, apagan: {v.apaga})')
+    comprobar(v.fuera == 0, f'(diag={diag}) toda escritura a la PPU con la pantalla encendida cae dentro del VBlank: como mucho {v.max_ppu} ciclos tras la NMI (límite 2270)')
+    v.quitar()
+
+# un mensaje con la pantalla encendida (sin parpadeo): demasiadas carpetas
+img_prof = imagen('prof.img', 32, True, [])
+dest_prof = f'{img_prof}@@{8192 * 512}'
+subprocess.run(['mmd', '-i', dest_prof] + ['::' + '/'.join(f'd{j}' for j in range(1, i + 1)) for i in range(1, 10)], check=True)
+m, _ = arrancar(img_prof, diag=False)
+m.correr(PASOS, nmi_cada=9000)
+v = Vigilante(m)
+for _ in range(8):
+    pulsa(m, 0x80, 700_000)
+comprobar(cabecera(m.pantalla()) == 'd8 1/1' and cursor_en(m.pantalla(), 'd9/'), f'8 carpetas dentro: «{cabecera(m.pantalla())}»')
+pulsa(m, 0x80, 700_000)
+pan = m.pantalla()
+comprobar(fila_texto(pan, FILA_INFO) == 'Demasiadas carpetas' and cabecera(pan) == 'd8 1/1' and cursor_en(pan, 'd9/') and v.apaga == 0 and v.fuera == 0,
+          f'la novena: «{fila_texto(pan, FILA_INFO)}» en la fila 26, sin apagar la pantalla (apagones: {v.apaga}) y dentro del VBlank (máximo {v.max_ppu} ciclos)')
+toca(m, 0x08)
+m.correr(300_000, nmi_cada=9000)
+comprobar(fila_texto(m.pantalla(), FILA_INFO) in ('', 'Demasiadas carpetas') and v.apaga == 0, 'y el menú sigue vivo')
+v.quitar()
 
 print('pantalla del caso FAT32:')
 m, ok = arrancar(img32)

@@ -31,7 +31,7 @@ EEP_X   = $5500
 EEP_ID  = $5580
 FIRMA   = $A5
 BUF_E   = $6E00
-FILA_MSJ = $2000 + 25 * 32
+FILA_MSJ = $2000 + 26 * 32 + 1    ; la fila de información del menú (principal.s)
 
         .segment "FDSOVL"
 
@@ -83,15 +83,15 @@ eep_volcar:
 
 ; La pantalla está apagada (lanzar_sel) y sin NMI: se espera el VBlank leyendo PPUSTATUS.
 eep_aviso:
-        lda     #>(FILA_MSJ + 2)
-        ldx     #<(FILA_MSJ + 2)
+        lda     #>FILA_MSJ
+        ldx     #<FILA_MSJ
         jsr     ppu_dir
         lda     #<t_aviso
         sta     ptr
         lda     #>t_aviso
         sta     ptr+1
         jsr     cadena
-        ldx     #28 - (t_aviso_fin - t_aviso)
+        ldx     #ANCHO - (t_aviso_fin - t_aviso)
 @b:     jsr     espacio
         dex
         bne     @b

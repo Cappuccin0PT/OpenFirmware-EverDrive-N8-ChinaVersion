@@ -31,7 +31,7 @@
         .import lanzar, l_error, abrir_edfc, l_sin_partida
         .importzp dir_ent, nombre, clus
 
-ANCHO   = 28
+B_ANCHO = 28                    ; columnas de la pantalla del modo banco (bk_texto mide ANCHO: lo usa fila_blanca)
 NT      = $2000
 FILA_TIT  = NT + 7 * 32 + 2
 FILA_RUTA = NT + 9 * 32 + 2     ; 3 filas
@@ -50,7 +50,7 @@ bk_len:     .res 1
 
         .segment "GRANDE"
 bk_linea:   .res 256            ; la línea de la entrada a la vista (UTF-8, terminada en 0)
-bk_texto:   .res ANCHO          ; una fila de texto
+bk_texto:   .res ANCHO          ; una fila de texto (30 como mínimo: fila_blanca, copia_src e info_de_ent de principal llegan a ANCHO)
 bk_n:       .res 2              ; entradas de la lista
 bk_i:       .res 2              ; entrada a la vista (bk_n = «lista terminada»)
 bk_cuenta:  .res 2
@@ -846,7 +846,7 @@ texto_ppu:
 @c:     lda     bk_texto,y
         sta     PPUDATA
         iny
-        cpy     #ANCHO
+        cpy     #B_ANCHO
         bne     @c
         rts
 
@@ -930,7 +930,7 @@ pintar_ruta:
 @car:   ldy     #0
         lda     (bp),y
         beq     @pinta
-        cpx     #ANCHO
+        cpx     #B_ANCHO
         bcs     @pinta
         txa
         pha
@@ -951,7 +951,7 @@ pintar_ruta:
         lda     (bp),y
         beq     :+
         lda     #C_PUNTOS
-        sta     bk_texto + ANCHO - 1
+        sta     bk_texto + B_ANCHO - 1
 :       lda     bk_cuenta
         asl
         asl
