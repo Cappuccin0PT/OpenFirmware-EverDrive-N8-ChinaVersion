@@ -1213,7 +1213,7 @@ comprobar(not escrituras(m3) and m3.prgram[0x10180:0x10184] != b'N8FD' and 'Disc
 
 # ------------------------------------------------------------------ opciones: volumen del sonido de expansión
 def fila_vol(pan):
-    return fila_texto(pan, 10)
+    return fila_texto(pan, 7)
 def vol_txt(paso):
     v = paso - 4
     return '◀ ' + (' 0' if v == 0 else f'{v:+d}') + ' ▶  ' + '█' * (paso + 1) + '-' * (8 - paso)
@@ -1234,7 +1234,7 @@ pan0 = m.pantalla()
 sel_start(m)
 pan = m.pantalla()
 comprobar(m.mapper == 0xFF and 'Opciones' in pan and 'Volumen del cartucho' in pan and fila_vol(pan) == vol_txt(4)
-          and m.ppu_mask & 0x08 and 'Diagnóstico' in pan and m.rojas() == {8},
+          and m.ppu_mask & 0x08 and 'Diagnóstico' in pan and m.rojas() == {6},
           f'Select+Start: la pantalla de opciones, con el volumen calibrado («{fila_vol(pan)}»), la opción elegida en rojo y sin lanzar nada')
 for _ in range(3):
     toca(m, 0x01)
@@ -1405,13 +1405,13 @@ pan0 = m.pantalla()
 v = Vigilante(m)
 sel_start(m)
 pan = m.pantalla()
-comprobar('Opciones' in pan and fila_texto(pan, 18) == '◀ No ▶' and m.rojas() == {8}, f'opciones: Diagnóstico «{fila_texto(pan, 18)}», elegido el volumen (rojo)')
+comprobar('Opciones' in pan and fila_texto(pan, 12) == '◀ No ▶' and m.rojas() == {6}, f'opciones: Diagnóstico «{fila_texto(pan, 12)}», elegido el volumen (rojo)')
 toca(m, 0x04)
 m.correr(60_000, nmi_cada=9000)
-comprobar(m.rojas() == {16}, 'abajo: la opción elegida (en rojo) es Diagnóstico')
+comprobar(m.rojas() == {11}, 'abajo: la opción elegida (en rojo) es Diagnóstico')
 toca(m, 0x01)
 m.correr(60_000, nmi_cada=9000)
-comprobar(fila_texto(m.pantalla(), 18) == '◀ Sí ▶' and fila_vol(m.pantalla()) == vol_txt(4), 'derecha: Sí (y el volumen no cambia)')
+comprobar(fila_texto(m.pantalla(), 12) == '◀ Sí ▶' and fila_vol(m.pantalla()) == vol_txt(4), 'derecha: Sí (y el volumen no cambia)')
 comprobar(v.fuera == 0, f'la pantalla de opciones escribe en la PPU solo en el VBlank (máximo {v.max_ppu} ciclos tras la NMI)')
 v.quitar()
 pulsa(m, 0x40, 400_000)
@@ -1429,12 +1429,9 @@ m.cpu.reset()
 m.correr(PASOS, nmi_cada=9000)
 comprobar('Arr: reset' in m.pantalla() and fila_texto(m.pantalla(), FILA_AYUDA).startswith('Mando:'), 'tras un reset el diagnóstico sigue a la vista (guardado en el banco 8)')
 sel_start(m)
-toca(m, 0x08)
+toca(m, 0x04)
 m.correr(60_000, nmi_cada=9000)
-comprobar(m.rojas() == {16} or m.rojas() == {8}, 'arriba/abajo alternan la opción')
-if m.rojas() != {16}:
-    toca(m, 0x04)
-    m.correr(60_000, nmi_cada=9000)
+comprobar(m.rojas() == {11}, 'abajo: la opción elegida es Diagnóstico')
 toca(m, 0x02)
 m.correr(60_000, nmi_cada=9000)
 pulsa(m, 0x10, 400_000)
@@ -1442,6 +1439,158 @@ pan = m.pantalla()
 comprobar('Arr:' not in pan and 'Mando' not in pan and fila_texto(pan, 3) == '' and fila_texto(pan, 5) == '' and opc_bits_guardados(m) == 0
           and fila_texto(pan, FILA_AYUDA) == 'A abrir  B volver  ◀▶ página' and nombres_filas(pan, 6, 25) == nombres_filas(pan0, 6, 25),
           'izquierda en Diagnóstico y Start: otra vez oculto (y la ayuda vuelve a la fila 27)')
+
+# ------------------------------------------------------------------ bloque 3: colores, último juego, controles, acerca de
+TEMAS = {0: [0x0F, 0x30, 0x16], 1: [0x01, 0x30, 0x28], 2: [0x0F, 0x2A, 0x30], 3: [0x0F, 0x27, 0x30]}   # clásico, azul, verde, ámbar
+m = con_n8op(4, bits=0x0C)
+comprobar(list(m.pal[:3]) == TEMAS[3] and list(m.pal[16:19]) == TEMAS[3], f'N8OP con el tema 3 (bits 2-3): al arrancar sube la paleta ámbar ({[hex(x) for x in m.pal[:3]]})')
+m = con_n8op(4, bits=0x0C, suma=0)
+comprobar(list(m.pal[:3]) == TEMAS[0], 'N8OP con la suma de las opciones mal: colores de fábrica (clásico)')
+m = con_n8op(5)
+comprobar(list(m.pal[:3]) == TEMAS[0] and cursor_en(m.pantalla(), 'EDFC/'), 'N8OP viejo (sin opciones): clásico y último juego en Sí')
+
+def opc_abre():
+    m, _ = arrancar(img3, diag=False)
+    m.correr(PASOS, nmi_cada=9000)
+    sel_start(m)
+    return m
+def baja(m, n=1, tecla=0x04):
+    for _ in range(n):
+        toca(m, tecla)
+    m.correr(60_000, nmi_cada=9000)
+def tema(m):
+    return list(m.pal[:3])
+volcados_b3 = []
+MAX_VB3 = []
+m = opc_abre()
+v = Vigilante(m)
+pan = m.pantalla()
+volcados_b3.append(('pantalla de opciones (de fábrica)', pan))
+comprobar([fila_texto(pan, r) for r in (4, 6, 11, 15, 18, 22, 23)] ==
+          ['Opciones', 'Volumen del cartucho', 'Diagnóstico', 'Colores', 'Último juego al encender', 'Controles', 'Acerca de']
+          and fila_texto(pan, 16) == '◀ Clásico ▶' and fila_texto(pan, 19) == '◀ Sí ▶' and fila_texto(pan, 12) == '◀ No ▶'
+          and fila_vol(pan) == vol_txt(4) and m.rojas() == {6} and tema(m) == TEMAS[0],
+          'opciones: seis opciones con sus valores de fábrica (Clásico, Último juego Sí, Diagnóstico No), la primera en rojo y la paleta clásica')
+anchos = [len(l[3:]) for l in pan.split('\n')]
+comprobar(max(anchos) <= 30 + 1, f'la pantalla de opciones cabe en 30 columnas (máx. {max(anchos)})')
+pila_sel = []
+for n in range(1, 6):
+    baja(m)
+    pila_sel.append(sorted(m.rojas()))
+comprobar(pila_sel == [[11], [15], [18], [22], [23]], f'abajo recorre las seis opciones en rojo ({pila_sel})')
+baja(m)
+comprobar(m.rojas() == {6}, 'abajo desde la última: da la vuelta a la primera')
+baja(m, 1, 0x08)
+comprobar(m.rojas() == {23}, 'arriba desde la primera: da la vuelta a la última')
+baja(m, 3, 0x08)
+comprobar(m.rojas() == {15}, 'arriba x3: Colores')
+nombres = []
+for esperado in (1, 2, 3, 0):
+    baja(m, 1, 0x01)
+    nombres.append((fila_texto(m.pantalla(), 16), tema(m)))
+    comprobar(tema(m) == TEMAS[esperado], f'Colores ▶: «{nombres[-1][0]}» con la paleta {[hex(x) for x in tema(m)]}')
+comprobar([n for n, _ in nombres] == ['◀ Azul    ▶', '◀ Verde   ▶', '◀ Ámbar   ▶', '◀ Clásico ▶'], f'los cuatro temas en orden y de ancho fijo ({[n for n, _ in nombres]})')
+baja(m, 1, 0x02)
+comprobar(fila_texto(m.pantalla(), 16) == '◀ Ámbar   ▶' and tema(m) == TEMAS[3], 'Colores ◀ desde Clásico: da la vuelta a Ámbar')
+baja(m, 1, 0x01)
+baja(m, 1, 0x01)
+comprobar(fila_texto(m.pantalla(), 16) == '◀ Azul    ▶' and tema(m) == TEMAS[1], 'Colores: otra vez Azul (el que se guarda)')
+baja(m)
+baja(m, 1, 0x02)
+comprobar(m.rojas() == {18} and fila_texto(m.pantalla(), 19) == '◀ No ▶', 'Último juego ◀: No')
+baja(m, 1, 0x02)
+comprobar(fila_texto(m.pantalla(), 19) == '◀ No ▶', 'Último juego ◀ otra vez: se queda en No')
+baja(m, 1, 0x01)
+comprobar(fila_texto(m.pantalla(), 19) == '◀ Sí ▶', 'Último juego ▶: Sí')
+baja(m, 1, 0x02)
+baja(m, 2, 0x08)
+baja(m, 1, 0x01)
+comprobar(m.rojas() == {11} and fila_texto(m.pantalla(), 12) == '◀ Sí ▶' and fila_texto(m.pantalla(), 16) == '◀ Azul    ▶'
+          and fila_texto(m.pantalla(), 19) == '◀ No ▶', 'Diagnóstico ▶: Sí; los demás valores intactos (Azul, Último No)')
+comprobar(v.fuera == 0, f'cambiar de opción y de valor escribe en la PPU solo en el VBlank (máximo {v.max_ppu} ciclos tras la NMI; límite 2270)')
+MAX_VB3.append(v.max_ppu)
+v.quitar()
+pulsa(m, 0x40, 400_000)
+comprobar(opc_bits_guardados(m) == 1 | 2 | 4 and opc_guardado(m) == 4 and tema(m) == TEMAS[1],
+          f'B: guardado en N8OP +6 = diagnóstico | no-último | azul = 7 (guardado: {opc_bits_guardados(m)})')
+comprobar('Arr:' in m.pantalla() and tema(m) == TEMAS[1], 'la lista vuelve con el diagnóstico y los colores azules')
+m.cpu.reset()
+m.correr(PASOS, nmi_cada=9000)
+comprobar('Arr: reset' in m.pantalla() and tema(m) == TEMAS[1] and list(m.pal[28:31]) == TEMAS[1], 'tras un reset: diagnóstico, Azul en toda la paleta y todo sigue guardado')
+sel_start(m)
+pan = m.pantalla()
+comprobar(fila_texto(pan, 16) == '◀ Azul    ▶' and fila_texto(pan, 19) == '◀ No ▶' and fila_texto(pan, 12) == '◀ Sí ▶',
+          'al reabrir las opciones tras el reset, los tres valores guardados')
+pulsa(m, 0x40, 300_000)
+
+# último juego al encender = No: la raíz con el cursor arriba; la vuelta de un juego sigue poniendo el cursor sobre él
+m, _ = arrancar(img3, diag=False)
+m.correr(PASOS, nmi_cada=9000)
+ir_a_nombre(m, 'JUEGO')
+sel_start(m)
+baja(m, 3)
+baja(m, 1, 0x02)
+pulsa(m, 0x10, 300_000)
+ok = lanzar(m)
+comprobar(ok and opc_bits_guardados(m) == 2, 'Último juego = No (N8OP +6 = 2) y el juego se lanza')
+ram = bytearray(m.prgram)
+ram_si = bytearray(ram)
+ram_si[0x10126] = 0
+ram_si[0x10127] = 0xA5
+m2, _ = encender(bytes(m.sd.img), prgram=ram)
+pan = m2.pantalla()
+comprobar(cabecera(pan) == 'Raíz 1/1' and cursor_en(pan, 'EDFC/'), 'al encender con Último = No: la raíz con el cursor arriba, aunque haya un último juego')
+m3, _ = encender(bytes(m.sd.img), prgram=ram_si)
+comprobar(cursor_en(m3.pantalla(), 'JUEGO'), 'con Último = Sí (mismo N8OP con el bit a 0): el cursor sobre el último juego')
+pan = volver(m)
+comprobar(cursor_en(pan, 'JUEGO') and opc_bits_guardados(m) == 2, 'Último = No: la vuelta de un juego sigue poniendo el cursor sobre él')
+
+# Controles y Acerca de
+CONTROLES = {4: 'Controles', 6: 'En la lista', 7: 'A o Start  abrir o lanzar', 8: 'B          carpeta de arriba',
+             9: 'Arriba/abajo  mover (mantén)', 10: '◀▶         cambiar de página', 11: 'Select+◀▶  saltar por letra',
+             12: 'Select+Start  opciones', 14: 'En un juego', 15: 'RESET  vuelve al menú', 16: 'Kit Lava: Select 2,5 s y',
+             17: 'luego Select+A 5 s', 18: 'FDS: B+Select cambia de cara', 27: 'A, B o Start: volver'}
+ACERCA = {4: 'Acerca de', 6: 'OpenFirmware N8 v0.6.6', 7: 'Firmware libre para el', 8: 'EverDrive N8 (clon chino)',
+          10: 'Desarrollador:', 11: 'Luisk Aycardi', 12: 'Licencia: GPL-3.0-or-later', 14: 'Código fuente:',
+          15: 'github.com/LuiskAycardi/', 16: 'OpenFirmware-EverDrive-N8-', 17: 'ChinaVersion', 19: 'Apoya el proyecto:',
+          20: 'ko-fi.com/luiskaycardi', 27: 'A, B o Start: volver'}
+def pagina(pan):
+    return {int(l[:2]): l[3:].strip() for l in pan.split('\n') if int(l[:2]) != 2}
+m = opc_abre()
+v = Vigilante(m)
+toca(m, 0x80)
+m.correr(300_000, nmi_cada=9000)
+comprobar('Opciones' in m.pantalla() and m.rojas() == {6}, 'A sobre Volumen no hace nada (sigue en las opciones)')
+for sel, nombre, texto, tecla in ((4, 'Controles', CONTROLES, 0x80), (5, 'Acerca de', ACERCA, 0x80)):
+    m.pad = 0
+    pan0 = m.pantalla()
+    baja(m, 4 if sel == 4 else 1)
+    toca(m, tecla)
+    m.correr(300_000, nmi_cada=9000)
+    pan = m.pantalla()
+    volcados_b3.append((f'página {nombre}', pan))
+    comprobar(pagina(pan) == texto and m.ppu_mask & 0x08, f'A sobre «{nombre}»: la página con el texto exacto y la pantalla encendida')
+    comprobar(all(len(t) <= 30 for t in texto.values()) and not m.rojas(), f'«{nombre}»: todas las líneas caben en 30 columnas, sin rojo')
+    pulsa(m, 0x40, 300_000)
+    pan = m.pantalla()
+    comprobar('Opciones' in pan and m.rojas() == {22 if sel == 4 else 23} and 'Volumen del cartucho' in pan,
+              f'B: vuelve a las opciones con «{nombre}» elegida')
+toca(m, 0x08)
+m.correr(60_000, nmi_cada=9000)
+toca(m, 0x01)
+m.correr(300_000, nmi_cada=9000)
+comprobar(pagina(m.pantalla()) == CONTROLES, '▶ sobre Controles también abre la página')
+pulsa(m, 0x10, 300_000)
+comprobar('Opciones' in m.pantalla() and m.rojas() == {22}, 'Start vuelve a las opciones')
+toca(m, 0x01)
+m.correr(300_000, nmi_cada=9000)
+pulsa(m, 0x80, 300_000)
+comprobar('Opciones' in m.pantalla() and m.rojas() == {22}, 'A también vuelve (y no la abre otra vez)')
+comprobar(v.fuera == 0, f'abrir y cerrar las páginas deja las escrituras con la pantalla encendida dentro del VBlank (máximo {v.max_ppu} ciclos)')
+MAX_VB3.append(v.max_ppu)
+v.quitar()
+pulsa(m, 0x40, 400_000)
+comprobar('Opciones' not in m.pantalla() and cursor_en(m.pantalla(), 'EDFC/'), 'tras Controles y Acerca de, B guarda y vuelve a la lista')
 
 # --- 20 filas por página y nombres de 30 letras, con los bloques de 16 de la caché
 LETRAS = [(f'{chr(65 + i // 3)}{i % 3}.NES', 16 + i) for i in range(66)]            # A0 ... V2
@@ -1710,6 +1859,11 @@ print('--- volcados de m.pantalla() (filas 26 y 27) ---')
 for titulo, pan in volcados:
     print(f'[{titulo}]')
     print('\n'.join(l for l in pan.split('\n') if int(l[:2]) in (FILA_INFO, FILA_AYUDA)))
+print('--- volcados de m.pantalla() de las opciones, Controles y Acerca de ---')
+for titulo, pan in volcados_b3:
+    print(f'[{titulo}]')
+    print(pan)
+print(f'máximos del VBlank en las opciones (ciclos tras la NMI, límite 2270): {max(MAX_VB3)}')
 print(f'máximos del VBlank en estas pruebas (ciclos tras la NMI, límite 2270): {max(MAX_VB)}')
 
 print('pantalla del caso FAT32:')

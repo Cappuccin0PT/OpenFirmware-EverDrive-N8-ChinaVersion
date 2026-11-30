@@ -28,7 +28,7 @@
 
         .export principal, nmi, ppu_dir, cadena, info_de_ent, dec16, fila_blanca, copia_src
         .export mensajes_lo, mensajes_hi, vol_reg, textos_fijos, espacio, sin_scroll, repetir, subir_filas
-        .export reencender, firma_opc, opc_bits, pintar_fijos, compon_ayuda, ayudas_lo, ayudas_hi
+        .export reencender, firma_opc, opc_bits, pintar_fijos, compon_ayuda, ayudas_lo, ayudas_hi, temas
         .exportzp antes, nuevos, fila_sub, filas_pend, sel_ant
         .import opc_pantalla
         .exportzp ptr, dst, src, botones, nmis, mando_on, w16
@@ -103,7 +103,8 @@ aviso_cnt:  .res 1              ; fotogramas que faltan para que un aviso (M_GUA
 
         .segment "BSS"
 vol_reg:    .res 1              ; volumen del sonido de expansión: 0-8 (4 = calibrado), el valor del reg 137
-opc_bits:   .res 1              ; opciones: bit 0 = información de diagnóstico a la vista (de fábrica, 0)
+opc_bits:   .res 1              ; opciones: bit 0 = diagnóstico a la vista (de fábrica, 0); bit 1 = 1: no abrir el último juego al
+                                ; encender (de fábrica, 0 = sí); bits 2-3 = tema de colores (0 = clásico) (opciones.s)
 diag_err:   .res 1              ; código del error de la tarjeta o de la FAT que se ve en la fila de la SD
 
         .segment "GRANDE"
@@ -179,8 +180,13 @@ principal:
         lda     #0
         sta     pagina
         sta     fila_c
-        lda     tipo_arranque           ; al encender: la carpeta y el juego del último lanzamiento
+        lda     tipo_arranque           ; al encender: la carpeta y el juego del último lanzamiento (si la opción lo quiere)
         bne     @no_frio2
+        lda     #0
+        sta     cur_k_ok
+        lda     opc_bits
+        and     #2
+        bne     @abrir                  ; «Último juego al encender: No»: la raíz con el cursor arriba
         jsr     cargar_ultimo
         jmp     @abrir
 @no_frio2:
@@ -1881,7 +1887,7 @@ opc_cargar:
         cmp     OPC+7
         bne     @no
         lda     OPC+6
-        and     #1
+        and     #%1111
         sta     opc_bits
 @no:    rts
 
@@ -2099,16 +2105,26 @@ subir_fuente:
         bne     @c
         rts
 
+; La paleta entera con el tema guardado (bits 2-3 de opc_bits): las 8 paletas (fondo y sprites) iguales.
 paleta:
         lda     #$3F
         ldx     #$00
         jsr     ppu_dir
-        ldx     #0
-@b:     lda     colores,x
+        lda     opc_bits
+        and     #%1100                  ; 4 bytes por tema
+        sta     tmp
+        ldx     #8
+@g:     ldy     tmp
+        lda     temas,y
         sta     PPUDATA
-        inx
-        cpx     #32
-        bne     @b
+        lda     temas+1,y
+        sta     PPUDATA
+        lda     temas+2,y
+        sta     PPUDATA
+        lda     #0
+        sta     PPUDATA
+        dex
+        bne     @g
         rts
 
 borrar_pantalla:
@@ -2350,8 +2366,12 @@ cifras:
         .byte   "0123456789ABCDEF"
 letras_mando:
         .byte   "ABSTUDLR"              ; A, B, Select, sTart, arriba (Up), abajo (Down), izquierda (Left), derecha (Right)
-colores:
-        .byte   $0F, $30, $16, $00,  $0F, $30, $16, $00,  $0F, $30, $16, $00,  $0F, $30, $16, $00    ; 2 = rojo
-        .byte   $0F, $30, $16, $00,  $0F, $30, $16, $00,  $0F, $30, $16, $00,  $0F, $30, $16, $00
+; Los temas de colores de la pantalla de opciones (opciones.s; mismo orden que sus nombres): fondo, texto (color 1),
+; elegido (color 2, rojo en el clásico) y relleno. Sin $0D (negro «más negro que negro»).
+temas:
+        .byte   $0F, $30, $16, $00      ; clásico
+        .byte   $01, $30, $28, $00      ; azul
+        .byte   $0F, $2A, $30, $00      ; verde
+        .byte   $0F, $27, $30, $00      ; ámbar
 fuente:
         .incbin "fuente.glf"

@@ -12,6 +12,11 @@ volumen calibrado de cada chip. **B** o **Start** vuelven a la lista. El paso se
 (banco 8, `$6120`: `N8OP`, paso 0-8, suma `$5A` + paso) y se aplica a todos los juegos que se lancen después; si la
 firma o la suma no valen (RAM sin pila, primera vez), el volumen es el calibrado.
 
+Las demás opciones de la pantalla comparten el mismo `N8OP`, en `+6` (con `+7` = `+6` + `$A5`): **bit 0** =
+diagnóstico a la vista; **bit 1** = 1 si **no** se abre el último juego al encender (un `+6` a 0 da «Sí»); **bits 2-3**
+= tema de colores (0 clásico, 1 azul, 2 verde, 3 ámbar). Si la suma de `+6`/`+7` no cuadra (un `N8OP` de antes de las
+opciones), todo queda de fábrica (diagnóstico no, último juego sí, clásico) y el volumen sigue valiendo.
+
 Cada paso es ~3 dB (×√2): de ×1/4 (−4) a ×4 (+4). Con +3 y +4 los chips que ya suenan fuerte pueden recortar en
 los picos (la etapa satura en el fondo de escala, nunca da la vuelta).
 

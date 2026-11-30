@@ -614,29 +614,45 @@ a `fds.montar_sram`, los registros, la marca, que la SD solo se lee; luego cambi
 con RESET y compara el `.fds` guardado con `fds.deshacer_cara` (solo se escriben los sectores que cambian) y, al
 final, que encender con la marca la borra sin escribir.
 
-## Opciones: volumen y diagnóstico (`src/opciones.s`)
+## Opciones (`src/opciones.s`)
 
 En la lista, **Select+Start** abre la pantalla «Opciones» (filas 3-27; al salir, la lista vuelve igual que estaba,
-con el cursor en su sitio). Tiene dos opciones; **▲ ▼** eligen una (la elegida, en rojo) y **◀ ▶** la cambian:
+con el cursor en su sitio). Tiene seis opciones; **▲ ▼** eligen una (la elegida, en rojo; dan la vuelta) y **◀ ▶** la
+cambian:
 
 - **«Volumen del cartucho»:** de **−4 a +4** (mantenidos, se repiten; topes en −4 y +4), con una barra de 9; **0** es
   el volumen calibrado de cada chip.
 - **«Diagnóstico»:** **Sí** o **No** (de fábrica, No; ▶ = Sí, ◀ = No). Con Sí, el menú enseña el arranque, los
   contadores, la tarjeta y el mando en vivo (tabla de «La pantalla»).
+- **«Colores»:** **Clásico**, **Azul**, **Verde** o **Ámbar** (dan la vuelta). Se ve al momento (vista previa): al
+  cambiarlo se escriben en la paleta de la PPU sus tres colores (fondo, texto, elegido) justo tras la NMI; al arrancar
+  `paleta` sube el tema guardado. Tabla `temas` en `principal.s`: clásico `$0F $30 $16`, azul `$01 $30 $28`, verde
+  `$0F $2A $30`, ámbar `$0F $27 $30`.
+- **«Último juego al encender»:** **Sí** (de fábrica) o **No**. Con No, el arranque en frío abre la raíz con el cursor
+  arriba; al volver de un juego el cursor sigue sobre él, y el último juego se sigue guardando.
+- **«Controles»:** **A** o **▶** abren una página con los botones del menú (lista, Select+◀▶, Select+Start) y de los
+  juegos (RESET, el kit Lava, B+Select del FDS); **B**, **A** o **Start** vuelven a las opciones.
+- **«Acerca de»:** **A** o **▶** abren una página con la versión (de `version.inc`), el desarrollador, la licencia,
+  el repositorio y Ko-fi; se cierra igual que Controles.
 
 **B** o **Start** vuelven a la lista. No choca con el reset del kit Lava (Select y luego Select+A).
 
+**VBlank:** con la pantalla encendida solo se repinta lo que cambia (las etiquetas de la opción de antes y la nueva, o
+el valor que se toca, de ancho fijo), no la pantalla entera; las páginas enteras (entrar en las opciones, abrir y cerrar
+Controles o Acerca de) se pintan con la pantalla apagada.
+
 - Se guarda al salir en el banco 8 (`$6120`: `N8OP`, paso del volumen 0-8, suma `$5A` + paso, **opciones** (bit 0 =
-  diagnóstico) y suma de las opciones + `$A5`). `opc_cargar` (`principal.s`) lo lee en cada arranque, antes del modo
-  banco: sin firma o con la suma del volumen mal, el calibrado (4) y el diagnóstico oculto; con un `N8OP` de antes de
-  las opciones (la suma de las opciones no cuadra) el volumen sigue valiendo y el diagnóstico queda oculto.
+  diagnóstico, bit 1 = 1 para no abrir el último juego, bits 2-3 = tema de colores) y suma de las opciones + `$A5`). `opc_cargar` (`principal.s`) lo lee en cada arranque, antes del modo
+  banco: sin firma o con la suma del volumen mal, el calibrado (4) y las opciones de fábrica (diagnóstico oculto, último juego
+  sí, colores clásicos); con un `N8OP` de antes de las opciones (la suma de las opciones no cuadra) el volumen sigue
+  valiendo y las opciones quedan de fábrica.
 - El lanzador escribe el volumen en el **reg 137** del FPGA, tras los 132-136, en todos los juegos (también los FDS y
   los del modo banco). Solo cambia algo en los RBF con sonido (FDS, VRC6, VRC7, 5B, N163, MMC5) y solo se oye en la
   Famicom. El HDL y las ganancias de cada chip: [docs/sonido-volumen.md](../docs/sonido-volumen.md).
 - Si la tarjeta o la FAT fallan, la fila de la SD (`SD: error nn R1=xx`) sale aunque el diagnóstico esté oculto: si
   no, no se sabría por qué la lista está vacía.
 - **Dónde vive el código:** la pantalla no cabe en la ROM: va en el segmento FDSOVL, detrás del código del FDS, en el
-  banco 8 (`$7000`-`$7FFF`); en la ROM solo quedan `opc_cargar`, el salto, `pintar_fijos` (las filas 3, 5 y 27 según
+  banco 8 (`$7000`-`$7FFF`) (los textos, en la RODATA de la ROM); en la ROM solo quedan `opc_cargar`, el salto, `pintar_fijos` (las filas 3, 5 y 27 según
   el diagnóstico) y la escritura del reg 137.
 
 Banco: `probar_os.py` prueba la pantalla con el volumen calibrado y la opción elegida en rojo, ▶ hasta +4 con tope, ◀
