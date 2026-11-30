@@ -19,7 +19,7 @@
         .include "os.inc"
 
         .export opc_pantalla
-        .import vol_reg, opc_bits, ppu_dir, textos_fijos, espacio, sin_scroll, repetir, subir_filas, reencender
+        .import compon_ayuda, vol_reg, opc_bits, ppu_dir, textos_fijos, espacio, sin_scroll, repetir, subir_filas, reencender
         .import firma_opc, pintar_fijos
         .importzp ptr, nmis, botones, antes, nuevos, fila_sub, filas_pend, sel_ant
 
@@ -128,9 +128,10 @@ opc_pantalla:
         lda     #0
         sta     PPUMASK
         jsr     pintar_fijos            ; las filas 3, 5 y 27 según el diagnóstico
-        lda     #0                      ; la lista otra vez: cabecera, las filas y la información
+        jsr     compon_ayuda            ; la fila 27 también va por la cola (con la ayuda de un error, si la hay)
+        lda     #0                      ; la lista otra vez: cabecera, las filas, la información y la fila 27
         sta     fila_sub
-        ldx     #FILAS + 2
+        ldx     #FILAS + 3
         stx     filas_pend
         jsr     subir_filas
         lda     #$FF                    ; el cursor se vuelve a pintar

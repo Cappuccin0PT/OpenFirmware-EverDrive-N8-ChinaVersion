@@ -87,7 +87,45 @@ cursor ▶: el rojo son los tiles `código XOR $80` de la fuente).
 | 5 | vacía (solo sale si la tarjeta falla: `SD: error nn R1=xx`) | `SD:` SDHC o SDSC, FAT16 o FAT32 y sectores por clúster (o `error nn R1=xx`) |
 | 6-25 | la lista: 20 entradas por página, el nombre en las 30 columnas | igual |
 | 26 | información del juego (mapper, tamaños, pila) y mensajes (por qué no se puede lanzar algo) | igual |
-| 27 | ayuda: `A abrir  B volver  ◀▶ página` | `Mando:` botones en vivo: A B S(elect) T (Start) U (arriba) D (abajo) L (izquierda) R (derecha) |
+| 27 | ayuda: `A abrir  B volver  ◀▶ página` (o, con un error en la fila 26, la ayuda de ese error) | `Mando:` botones en vivo: A B S(elect) T (Start) U (arriba) D (abajo) L (izquierda) R (derecha) (o la ayuda del error) |
+
+**Mensajes y ayuda (filas 26 y 27).** Un **error** sale en la fila 26 y, a la vez, una línea de ayuda en la 27 (en
+lugar de la ayuda fija o del `Mando:`; mientras se ve, el mando en vivo no escribe en esa fila). Se queda hasta que el
+cursor se mueve (o cambia la carpeta): entonces la fila 26 vuelve a la información del juego y la 27, a su contenido
+de siempre. Un **aviso** (`Partida guardada`, `Disco FDS guardado`) no lleva ayuda y se borra solo a los 4 s (240
+fotogramas), o antes si el cursor se mueve; después la fila 26 muestra la información del juego del cursor. Todo sube
+por la cola del VBlank (`filas_txt`, fila 22 = la 27 de la pantalla), sin apagar la pantalla.
+
+| Mensaje (fila 26) | Ayuda (fila 27) |
+|---|---|
+| No es una ROM iNES | Solo archivos .nes o .fds |
+| Tamaño de ROM no admitido | PRG y CHR: 512 KiB como mucho |
+| Falta EDFC/MAPROUT.BIN | Copia EDFC del zip a la SD |
+| Mapper sin RBF: xx | Mapper aún no soportado |
+| No encuentro el RBF nnn | Copia EDFC/MAPS del zip |
+| RBF fragmentado en la SD | Bórralo y cópialo de nuevo |
+| Error de lectura xx | Revisa la SD y el contacto |
+| El FPGA no se configura | Apaga y enciende la consola |
+| Demasiadas carpetas | Hasta 8 carpetas anidadas |
+| Falta la carpeta EDFC/SAVE | Crea la carpeta EDFC/SAVE |
+| SD llena: no cabe la partida | Libera espacio en la SD |
+| Error al escribir la SD xx | ¿SD protegida o dañada? |
+| Partida vacía en EDFC/SAVE | Bórrala o cópiala de nuevo |
+| Sin guardar la anterior: xx | Revisa la SD y prueba otra vez |
+| Partida guardada | (aviso, 4 s) |
+| Partida no guardada: xx | Se reintentará más tarde |
+| Partida no encontrada | No había archivo para ella |
+| No encuentro el archivo | ¿Has cambiado la SD? |
+| Imagen FDS no válida | Usa una imagen .fds correcta |
+| Disco FDS con carga propia | Este disco aún no carga |
+| Falta EDFC/DISKSYS.ROM | Copia la BIOS del FDS ahí |
+| BIOS FDS de emulador | Usa un volcado de la consola |
+| BIOS FDS desconocida | Usa la BIOS FDS original |
+| Disco FDS guardado | (aviso, 4 s) |
+| La EEPROM no responde | Copia los RBF del zip |
+| EEPROM perdida al apagar | Pulsa RESET antes de apagar |
+
+`probar_os.py` comprueba que las 26 ayudas son exactamente estas y caben en 30 columnas.
 
 La información de diagnóstico se enciende y se apaga en la pantalla de opciones (Select+Start, «Diagnóstico»; ver
 más abajo).
@@ -405,8 +443,8 @@ compara lo que se ve (el nombre largo sin `.nes`), hasta 31 caracteres; con clav
 **Información del juego** (fila 25): con el cursor quieto 12 fotogramas se lee la cabecera del archivo (la misma
 rutina que el lanzador, `leer_cabecera`): «Mapper 4  256K+128K  pila» (PRG + CHR, o `+RAM` con CHR-RAM). Si no se
 puede lanzar, el mismo texto que daría el lanzador («No es una ROM iNES»…). En una carpeta, nada. Al mover el
-cursor la fila se vacía enseguida (no queda la del juego anterior). Un mensaje («Partida guardada»…) se queda hasta
-que se mueve el cursor.
+cursor la fila se vacía enseguida (no queda la del juego anterior). Un error se queda hasta
+que se mueve el cursor; un aviso («Partida guardada», «Disco FDS guardado») se borra solo a los 4 s.
 
 **Último juego:** al lanzar, la ruta (carpetas y cursor de cada una) y el número del juego en su carpeta se guardan
 en el banco 8 (PRG-RAM con pila, en `$6040`, con firma `N8UL` y suma). Al encender, el menú abre esa carpeta con el

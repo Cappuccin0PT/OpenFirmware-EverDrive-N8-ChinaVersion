@@ -20,6 +20,7 @@ p.add_argument('--rbf', required=True)
 p.add_argument('--trabajo', required=True)
 p.add_argument('--os', default=str(RAIZ / 'os/build/OS.BIN'))
 a = p.parse_args()
+RUTA_OS = a.os                              # (`a` se reutiliza más abajo como variable suelta)
 t = pathlib.Path(a.trabajo)
 t.mkdir(parents=True, exist_ok=True)
 (t / 'edfc').mkdir(exist_ok=True)
@@ -149,6 +150,18 @@ def pulsa(m, mascara, despues=300_000):
     (2 filas por fotograma)."""
     toca(m, mascara)
     m.correr(despues, nmi_cada=9000)
+
+AVISOS = ('Partida guardada', 'Disco FDS guardado')      # se borran solos a los 4 s (240 fotogramas)
+
+def correr_pasos(m, pasos=PASOS):
+    """Como m.correr(pasos, nmi_cada=9000), pero se detiene 3 fotogramas después de que salga un aviso (que se borra
+    solo a los 4 s: PASOS son 277 fotogramas y lo borrarían antes de mirar la pantalla)."""
+    for _ in range(pasos // 9000):
+        m.correr(9000, nmi_cada=9000)
+        pan = m.pantalla()
+        if any(a in pan for a in AVISOS):
+            m.correr(27_000, nmi_cada=9000)
+            return
 
 ARCHIVOS = [('IRQ65.NES', 24592), ('Super Mario Bros. (World).nes', 40976), ('ZELDA.NES', 131088), ('NOTAS.TXT', 300)]
 
@@ -531,7 +544,7 @@ def encender(img_bytes, prgram=None, sdhc=True, sd=None, diag=DIAG):
     if diag and prgram is None:               # con la RAM de antes, las opciones son las que tenía
         diag_on(m)
     m.n_log = len(m.log)
-    m.correr(PASOS, nmi_cada=9000)
+    correr_pasos(m)
     m.n_cfg = len(m.fpga_cfgs)
     return m, ok
 
@@ -556,7 +569,7 @@ def escrituras(m):
 def volver(m):
     m.correr(3000)
     m.reset_consola()
-    m.correr(PASOS, nmi_cada=9000)
+    correr_pasos(m)
     return m.pantalla()
 
 JP = 'Juego con pila (USA)'
@@ -695,7 +708,7 @@ comprobar(not lanzo and 'Sin guardar la anterior: 0B' in m.pantalla() and not m.
           'con la partida sin guardar no se lanza nada (ni se toca la PRG-RAM)')
 m.sd.__class__ = SD
 m.cpu.reset()
-m.correr(PASOS, nmi_cada=9000)
+correr_pasos(m)
 comprobar('Partida guardada' in m.pantalla() and leer_archivo(m, f'EDFC/SAVE/{JP}.srm') == PAT and not marca(m),
           'cuando la tarjeta vuelve a dejar escribir, el reset guarda la partida')
 m, ok = encender(pathlib.Path(img5).read_bytes(), sd=SDprotegida(pathlib.Path(img5).read_bytes()))
@@ -1175,7 +1188,7 @@ comprobar(lat and lat[0][0] >= 6 and any(not pan for _, pan in lat),
           f'F4: al volver, ningún LATCH del mando en las 6 primeras NMI (el Nano ve el reset) y sí mientras se compara '
           f'el disco con la pantalla apagada (el kit Lava ve los botones sueltos) (primero en la NMI {lat[0][0] if lat else "-"}, '
           f'{sum(1 for _, p in lat if not p)} con la pantalla apagada)')
-m.correr(PASOS, nmi_cada=9000)
+correr_pasos(m)
 pan = m.pantalla()
 comprobar('Disco FDS guardado' in pan and 'Arr: vuelta de juego' in pan, f'F4: al volver, «Disco FDS guardado» ({fila25(pan)})')
 comprobar(leer_archivo(m, 'Disco F4.fds') == fds_esperado,
@@ -1511,6 +1524,193 @@ toca(m, 0x08)
 m.correr(300_000, nmi_cada=9000)
 comprobar(fila_texto(m.pantalla(), FILA_INFO) in ('', 'Demasiadas carpetas') and v.apaga == 0, 'y el menú sigue vivo')
 v.quitar()
+
+# ------------------------------------------------------------------ interfaz, bloque 2: ayuda de los errores y avisos que se van solos
+AYUDA_FIJA = 'A abrir  B volver  ◀▶ página'
+AYUDAS = {   # número de mensaje (L_* / M_* de os.inc) -> (texto del mensaje, línea de ayuda de la fila 27)
+    1: ('No es una ROM iNES', 'Solo archivos .nes o .fds'),
+    2: ('Tamaño de ROM no admitido', 'PRG y CHR: 512 KiB como mucho'),
+    3: ('Falta EDFC/MAPROUT.BIN', 'Copia EDFC del zip a la SD'),
+    4: ('Mapper sin RBF: ', 'Mapper aún no soportado'),
+    5: ('No encuentro el RBF ', 'Copia EDFC/MAPS del zip'),
+    6: ('RBF fragmentado en la SD', 'Bórralo y cópialo de nuevo'),
+    7: ('Error de lectura ', 'Revisa la SD y el contacto'),
+    8: ('El FPGA no se configura', 'Apaga y enciende la consola'),
+    9: ('Demasiadas carpetas', 'Hasta 8 carpetas anidadas'),
+    10: ('Falta la carpeta EDFC/SAVE', 'Crea la carpeta EDFC/SAVE'),
+    11: ('SD llena: no cabe la partida', 'Libera espacio en la SD'),
+    12: ('Error al escribir la SD ', '¿SD protegida o dañada?'),
+    13: ('Partida vacía en EDFC/SAVE', 'Bórrala o cópiala de nuevo'),
+    14: ('Sin guardar la anterior: ', 'Revisa la SD y prueba otra vez'),
+    15: ('Partida guardada', None),
+    16: ('Partida no guardada: ', 'Se reintentará más tarde'),
+    17: ('Partida no encontrada', 'No había archivo para ella'),
+    18: ('No encuentro el archivo', '¿Has cambiado la SD?'),
+    19: ('Imagen FDS no válida', 'Usa una imagen .fds correcta'),
+    20: ('Disco FDS con carga propia', 'Este disco aún no carga'),
+    21: ('Falta EDFC/DISKSYS.ROM', 'Copia la BIOS del FDS ahí'),
+    22: ('BIOS FDS de emulador', 'Usa un volcado de la consola'),
+    23: ('BIOS FDS desconocida', 'Usa la BIOS FDS original'),
+    24: ('Disco FDS guardado', None),
+    25: ('La EEPROM no responde', 'Copia los RBF del zip'),
+    26: ('EEPROM perdida al apagar', 'Pulsa RESET antes de apagar'),
+}
+os_bin = pathlib.Path(RUTA_OS).read_bytes()
+def cadena_os(dire):
+    """El texto de 0 terminado de la ROM del OS en `dire`, como se ve en pantalla."""
+    i = dire - 0x8000
+    f = i
+    while os_bin[f]:
+        f += 1
+    return ''.join(chr(c) if 32 <= c < 127 else Maquina.EXTRA.get(c, '?') for c in os_bin[i:f]), f - i
+def tabla_os(lo, hi):
+    return [os_bin[etiquetas[lo] - 0x8000 + i] | os_bin[etiquetas[hi] - 0x8000 + i] << 8 for i in range(26)]
+ay_os = [cadena_os(d) for d in tabla_os('ayudas_lo', 'ayudas_hi')]
+msj_os = [cadena_os(d) for d in tabla_os('mensajes_lo', 'mensajes_hi')]
+comprobar(all(n <= 30 for _, n in ay_os) and max(n for tx, n in ay_os) == 30, f'las 26 ayudas caben en 30 columnas (la más larga: {max(n for _, n in ay_os)})')
+comprobar(all(msj_os[i - 1][0] == AYUDAS[i][0] for i in AYUDAS), 'los 26 mensajes son los de la tabla')
+comprobar(all((ay_os[i - 1][0] == AYUDAS[i][1]) if AYUDAS[i][1] else (ay_os[i - 1][0] == '') for i in AYUDAS),
+          'las ayudas son exactamente las de la tabla (los avisos 15 y 24, sin ayuda)')
+
+MAX_VB = []
+def esperar(m, fotogramas):
+    for _ in range(fotogramas):
+        m.correr(9000, nmi_cada=9000)
+
+def hasta_texto(m, texto, maximo=400):
+    """Corre fotograma a fotograma hasta que `texto` está en la pantalla (para ver un aviso desde que sale)."""
+    for _ in range(maximo):
+        m.correr(9000, nmi_cada=9000)
+        if texto in m.pantalla():
+            return True
+    return False
+
+def fila27_normal(pan, diag):
+    f = fila_texto(pan, FILA_AYUDA)
+    return f.startswith('Mando:') if diag else f == AYUDA_FIJA
+
+def menu_diag(img, nombre, diag):
+    m, _ = arrancar(img, diag=diag)
+    m.correr(PASOS, nmi_cada=9000)
+    ir_a_nombre(m, visto(nombre))
+    m.n_cfg = len(m.fpga_cfgs)
+    return m
+
+volcados = []
+for diag in (False, True):
+    for nombre, num, extra in (('NOTAS.TXT', 1, ''), ('SINRBF.NES', 4, '41'), ('FALTA.NES', 5, '101')):
+        m = menu_diag(img3, nombre, diag)
+        v = Vigilante(m)
+        lanzar(m)
+        esperar(m, 12)
+        pan = m.pantalla()
+        texto, ayuda = AYUDAS[num]
+        comprobar(fila_texto(pan, FILA_INFO) == texto + extra and fila_texto(pan, FILA_AYUDA) == ayuda and m.ppu_mask & 0x08,
+                  f'(diag={diag}) {nombre}: «{fila_texto(pan, FILA_INFO)}» con su ayuda en la fila 27: «{fila_texto(pan, FILA_AYUDA)}»')
+        if nombre == 'NOTAS.TXT':
+            volcados.append((f'error con ayuda, diag={diag}', pan))
+        if diag:                                  # el mando en vivo no escribe sobre la ayuda
+            m.pad = 0x40
+            esperar(m, 10)
+            m.pad = 0
+            esperar(m, 3)
+            comprobar(fila_texto(m.pantalla(), FILA_AYUDA) == ayuda, f'(diag=True) {nombre}: con la ayuda a la vista el mando en vivo no la pisa')
+        esperar(m, 120)                          # se queda hasta que el cursor se mueve
+        comprobar(fila_texto(m.pantalla(), FILA_INFO) == texto + extra and fila_texto(m.pantalla(), FILA_AYUDA) == ayuda,
+                  f'(diag={diag}) {nombre}: el error y su ayuda se quedan mientras el cursor no se mueve')
+        toca(m, 0x04)
+        pan = m.pantalla()
+        comprobar(fila_texto(pan, FILA_INFO) == '' and fila27_normal(pan, diag),
+                  f'(diag={diag}) {nombre}: al mover el cursor, la fila 26 se vacía y la 27 vuelve a «{fila_texto(pan, FILA_AYUDA)}»')
+        if diag:
+            m.pad = 0x40
+            esperar(m, 6)
+            comprobar(fila_texto(m.pantalla(), FILA_AYUDA) == 'Mando: - B - - - - - -', f'(diag=True) {nombre}: «Mando:» vuelve a mostrar los botones')
+            m.pad = 0
+            esperar(m, 3)
+        esperar(m, 40)
+        comprobar(fila_texto(m.pantalla(), FILA_INFO) != texto + extra, f'(diag={diag}) {nombre}: y la información del juego del cursor sale después')
+        comprobar(v.fuera == 0, f'(diag={diag}) {nombre}: todo por el VBlank (máximo {v.max_ppu} ciclos; límite 2270)')
+        MAX_VB.append(v.max_ppu)
+        v.quitar()
+
+# «Demasiadas carpetas» (el error sale con la pantalla encendida, sin lanzar nada) con su ayuda y un reset después
+for diag in (False, True):
+    m, _ = arrancar(img_prof, diag=diag)
+    m.correr(PASOS, nmi_cada=9000)
+    v = Vigilante(m)
+    for _ in range(9):
+        pulsa(m, 0x80, 700_000)
+    pan = m.pantalla()
+    comprobar(fila_texto(pan, FILA_INFO) == 'Demasiadas carpetas' and fila_texto(pan, FILA_AYUDA) == 'Hasta 8 carpetas anidadas' and v.apaga == 0 and v.fuera == 0,
+              f'(diag={diag}) la novena carpeta: «{fila_texto(pan, FILA_INFO)}» y «{fila_texto(pan, FILA_AYUDA)}» sin apagar la pantalla')
+    MAX_VB.append(v.max_ppu)
+    pulsa(m, 0x40, 700_000)                   # B: sube una carpeta (con una sola entrada el cursor no puede moverse)
+    esperar(m, 5)
+    comprobar(fila_texto(m.pantalla(), FILA_INFO) == '' and fila27_normal(m.pantalla(), diag) and cabecera(m.pantalla()) == 'd7 1/1' and v.fuera == 0,
+              f'(diag={diag}) y al cambiar de carpeta vuelve lo de siempre')
+    v.quitar()
+
+# Avisos: se borran solos a los ~240 fotogramas (y la ayuda de la fila 27 no cambia), o antes si se mueve el cursor
+def con_aviso(diag, mover=False):
+    m, ok = encender(pathlib.Path(img5).read_bytes(), diag=diag)
+    ir_a(m, JP + '.nes')
+    m.prgram[:0x2000] = bytes(0x2000)
+    lanzar(m)
+    m.prgram[:0x2000] = PAT
+    m.correr(3000)
+    m.reset_consola()
+    hasta_texto(m, 'Partida guardada')
+    return m
+for diag in (False, True):
+    m = con_aviso(diag)
+    v = Vigilante(m)
+    esperar(m, 3)
+    pan = m.pantalla()
+    comprobar(fila_texto(pan, FILA_INFO) == 'Partida guardada' and fila27_normal(pan, diag) and cursor_en(pan, JP),
+              f'(diag={diag}) aviso «Partida guardada»: sin línea de ayuda (fila 27: «{fila_texto(pan, FILA_AYUDA)}»)')
+    volcados.append((f'aviso antes de borrarse, diag={diag}', pan))
+    n0 = m.n_nmi
+    while fila_texto(m.pantalla(), FILA_INFO) == 'Partida guardada' and m.n_nmi - n0 < 400:
+        esperar(m, 1)
+    dur = m.n_nmi - n0
+    pan = m.pantalla()
+    comprobar(225 <= dur <= 245, f'(diag={diag}) el aviso se borra solo a los {dur} fotogramas (~4 s = 240), sin mover el cursor')
+    comprobar(fila_texto(pan, FILA_INFO) == '' and fila27_normal(pan, diag) and cursor_en(pan, JP),
+              f'(diag={diag}) tras borrarse: fila 26 vacía, fila 27 intacta y el cursor donde estaba')
+    volcados.append((f'aviso justo tras borrarse, diag={diag}', pan))
+    esperar(m, 30)
+    pan = m.pantalla()
+    comprobar(fila_texto(pan, FILA_INFO).startswith('Mapper 0'), f'(diag={diag}) y la fila 26 muestra la información del juego: «{fila_texto(pan, FILA_INFO)}»')
+    volcados.append((f'aviso, informacion del juego despues, diag={diag}', pan))
+    comprobar(v.fuera == 0, f'(diag={diag}) el aviso y su borrado, dentro del VBlank (máximo {v.max_ppu} ciclos)')
+    MAX_VB.append(v.max_ppu)
+    v.quitar()
+    m = con_aviso(diag)
+    esperar(m, 100)
+    toca(m, 0x08)
+    esperar(m, 3)
+    comprobar(fila_texto(m.pantalla(), FILA_INFO) == '' and fila27_normal(m.pantalla(), diag), f'(diag={diag}) aviso: si el cursor se mueve, se borra antes de los 4 s')
+
+# Un error nuevo después de un aviso (y al revés) no deja restos: el aviso no se borra encima del error
+m = con_aviso(False)
+esperar(m, 60)
+toca(m, 0x04)
+esperar(m, 40)
+ir_a_nombre(m, 'NOTAS.TXT')
+lanzar(m)
+esperar(m, 12)
+pan = m.pantalla()
+comprobar(fila_texto(pan, FILA_INFO) == 'No es una ROM iNES' and fila_texto(pan, FILA_AYUDA) == 'Solo archivos .nes o .fds',
+          'un error después de un aviso: sale con su ayuda')
+esperar(m, 300)
+comprobar(fila_texto(m.pantalla(), FILA_INFO) == 'No es una ROM iNES', 'y el error no se borra solo aunque pasen más de 4 s')
+
+print('--- volcados de m.pantalla() (filas 26 y 27) ---')
+for titulo, pan in volcados:
+    print(f'[{titulo}]')
+    print('\n'.join(l for l in pan.split('\n') if int(l[:2]) in (FILA_INFO, FILA_AYUDA)))
+print(f'máximos del VBlank en estas pruebas (ciclos tras la NMI, límite 2270): {max(MAX_VB)}')
 
 print('pantalla del caso FAT32:')
 m, ok = arrancar(img32)

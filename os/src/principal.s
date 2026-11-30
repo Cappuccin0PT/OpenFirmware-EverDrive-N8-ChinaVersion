@@ -28,7 +28,7 @@
 
         .export principal, nmi, ppu_dir, cadena, info_de_ent, dec16, fila_blanca, copia_src
         .export mensajes_lo, mensajes_hi, vol_reg, textos_fijos, espacio, sin_scroll, repetir, subir_filas
-        .export reencender, firma_opc, opc_bits, pintar_fijos
+        .export reencender, firma_opc, opc_bits, pintar_fijos, compon_ayuda, ayudas_lo, ayudas_hi
         .exportzp antes, nuevos, fila_sub, filas_pend, sel_ant
         .import opc_pantalla
         .exportzp ptr, dst, src, botones, nmis, mando_on, w16
@@ -47,6 +47,8 @@
         .importzp l_mapper
         .importzp dir_ent, dir_pos, clus
 
+AVISO_FOT = 240                ; fotogramas que dura un aviso (M_GUARDADA, M_DISCO): 4 s
+FILA_AYU = FILAS + 2            ; fila de filas_txt para la fila 27 de la pantalla
 BLOQ    = 16                    ; entradas por bloque de la caché pag_pos (posición del recorrido al principio de cada uno)
 MAX_PAG = 255                   ; páginas que se recuerdan: 4080 entradas por carpeta como mucho
 PROF    = 8                     ; carpetas de profundidad
@@ -95,6 +97,9 @@ cur_k_ok:   .res 1
 ini_p:      .res 2              ; letra_ant: puesto de partida
 pend_ini:   .res 1              ; filas pendientes al empezar el fotograma
 repintar:   .res 1              ; 1 = se ha leído una página: volver a poner en rojo la fila del cursor
+msg_num:    .res 1              ; mensaje que se está mostrando (L_* o M_*), mientras mensaje lo prepara
+ayuda_msg:  .res 1              ; mensaje cuya ayuda está en la fila 27 (0 = la ayuda fija o el «Mando:» del diagnóstico)
+aviso_cnt:  .res 1              ; fotogramas que faltan para que un aviso (M_GUARDADA, M_DISCO) se borre solo (0 = nada)
 
         .segment "BSS"
 vol_reg:    .res 1              ; volumen del sonido de expansión: 0-8 (4 = calibrado), el valor del reg 137
@@ -103,7 +108,7 @@ diag_err:   .res 1              ; código del error de la tarjeta o de la FAT qu
 
         .segment "GRANDE"
 pag_pos:    .res 12 * MAX_PAG   ; posición del recorrido al principio de cada página (fat.s: dir_guardar)
-filas_txt:  .res (FILAS + 2) * ANCHO    ; fila 0: cabecera (carpeta y página); 1-20: la lista; 21: información
+filas_txt:  .res (FILAS + 3) * ANCHO    ; fila 0: cabecera (carpeta y página); 1-20: la lista; 21: información; 22: fila 27 de la pantalla
 filas_dir:  .res FILAS          ; $10 = la fila es una carpeta
 corto_buf:  .res 14             ; nombre 8.3 como texto
 num_buf:    .res 8
@@ -263,6 +268,8 @@ bucle:
         lda     opc_bits                ; el mando en vivo, solo con el diagnóstico
         and     #1
         beq     :+
+        lda     ayuda_msg               ; con la ayuda de un error en la fila 27, el mando en vivo espera
+        bne     :+
         jsr     valores_vivos
 :       jsr     cursor
         jsr     sin_scroll
@@ -707,7 +714,11 @@ lanzar_sel:
 ; en filas_txt y lo sube por la cola (subir_filas), en el VBlank. (Con la pantalla ya apagada —el lanzador falló o es
 ; el arranque— reencender la enciende y la cola sube el texto.)
 mensaje:
+        sta     msg_num
         pha
+        lda     #0
+        sta     ayuda_msg               ; (se decide al final: errores con ayuda, avisos con plazo)
+        sta     aviso_cnt
         lda     pagina                  ; que la información del juego no tape el mensaje hasta que se mueva el cursor
         sta     info_pag
         lda     fila_c
@@ -761,6 +772,18 @@ mensaje:
 @err:   lda     pt_err
         jsr     hex_dst
 @sube:  jsr     subir_info
+        ldx     msg_num
+        cpx     #M_GUARDADA             ; avisos: sin ayuda, se borran solos
+        beq     @aviso
+        cpx     #M_DISCO
+        beq     @aviso
+        stx     ayuda_msg               ; error: su ayuda en la fila 27 hasta que se mueva el cursor
+        jmp     @ayuda
+@aviso: lda     #AVISO_FOT
+        sta     aviso_cnt
+@ayuda: jsr     compon_ayuda            ; (la fila 27 es la ayuda del error o, si no, la de siempre)
+        lda     #FILA_AYU
+        jsr     marca_fila
 reencender:
         ldx     #$FF
         txs
@@ -788,10 +811,50 @@ hex_dst:
 
 ; Vacía la fila de información (que desaparezca un mensaje o la información del juego de antes).
 borrar_msj:
+        jsr     quitar_ayuda
         ldx     #FILA_INFO
         jsr     fila_dst
         jsr     fila_blanca
         jmp     subir_info
+
+; La ayuda de un error (fila 27) vuelve a la de siempre (o al «Mando:» del diagnóstico) y el aviso deja de contar.
+quitar_ayuda:
+        lda     #0
+        sta     aviso_cnt
+        lda     ayuda_msg
+        beq     @fin
+        lda     #0
+        sta     ayuda_msg
+        jsr     compon_ayuda
+        lda     #FILA_AYU
+        jmp     marca_fila
+@fin:   rts
+
+; Compone en filas_txt (fila FILA_AYU, la 27 de la pantalla) la ayuda del error `ayuda_msg`; sin error, la ayuda fija
+; o el rótulo «Mando:» (diagnóstico a la vista; los botones los escribe valores_vivos).
+compon_ayuda:
+        ldx     #FILA_AYU
+        jsr     fila_dst
+        jsr     fila_blanca
+        ldx     ayuda_msg
+        beq     @fija
+        lda     ayudas_lo-1,x
+        sta     src
+        lda     ayudas_hi-1,x
+        jmp     @copia
+@fija:  lda     opc_bits
+        and     #1
+        bne     @mando
+        lda     #<(t_ayuda + 2)         ; (los dos primeros bytes de un texto son su dirección en la PPU)
+        sta     src
+        lda     #>(t_ayuda + 2)
+        jmp     @copia
+@mando: lda     #<(t_mando + 2)
+        sta     src
+        lda     #>(t_mando + 2)
+@copia: sta     src+1
+        ldy     #0
+        jmp     copia_src
 
 ; ------------------------------------------------------------------------------------------------ carpetas
 ; Abre la carpeta actual de la ruta.
@@ -1304,6 +1367,15 @@ quitar_nes:
 info_tick:
         lda     sd_bien
         beq     @fin
+        lda     aviso_cnt               ; un aviso se borra solo: como si el cursor se hubiera movido (sin moverse)
+        beq     @sin_aviso
+        dec     aviso_cnt
+        bne     @sin_aviso
+        lda     #12
+        sta     info_cnt
+        lda     #1
+        sta     info_borrar
+@sin_aviso:
         lda     pagina
         cmp     info_pag
         bne     @mov
@@ -1326,7 +1398,8 @@ info_tick:
         dec     info_cnt
         bne     @fin
         jmp     mostrar_info
-@mov:   lda     pagina
+@mov:   jsr     quitar_ayuda            ; el error (y su ayuda) se van al mover el cursor
+        lda     pagina
         sta     info_pag
         lda     fila_c
         sta     info_fila
@@ -1494,18 +1567,33 @@ info_fds:
         jsr     dec16
 @fin:   rts
 
-; Marca la fila de información (filas_txt 21) para subirla. Si ya hay filas pendientes (una página que se está
-; subiendo), se alarga la cola hasta ella: así no se pierde ninguna.
+; Marca la fila de información (filas_txt 21) para subirla.
 subir_info:
-        lda     filas_pend
-        bne     @alarga
         lda     #FILA_INFO
+; Marca la fila A de filas_txt (21: información, 22: ayuda) para subirla. Si ya hay filas pendientes (una página que
+; se está subiendo), la cola se amplía hasta incluirla: así no se pierde ninguna.
+marca_fila:
+        ldx     filas_pend
+        bne     @une
         sta     fila_sub
         lda     #1
         sta     filas_pend
         rts
-@alarga:
-        lda     #FILA_INFO + 1
+@une:   sta     tmp
+        lda     fila_sub                ; fin de la cola (exclusivo)
+        clc
+        adc     filas_pend
+        sta     tmp2
+        ldx     tmp
+        inx
+        cpx     tmp2
+        bcc     :+
+        stx     tmp2                    ; la fila nueva queda más allá del fin
+:       lda     tmp
+        cmp     fila_sub
+        bcs     :+
+        sta     fila_sub                ; o antes del principio
+:       lda     tmp2
         sec
         sbc     fila_sub
         sta     filas_pend
@@ -2139,6 +2227,7 @@ t_ayuda:
         .byte   $FF
 textos_diag:
         texto   FILA_ARR,           "Arr:"
+t_mando:
         texto   FILA_MANDO,         "Mando:"
         .byte   $FF
 
@@ -2173,18 +2262,20 @@ sub_lo:
         .byte   <(FILA_LISTA + 32 * i)
         .endrepeat
         .byte   <FILA_MSJ
+        .byte   <FILA_AYUDA
 sub_hi:
         .byte   >FILA_RUTA
         .repeat FILAS, i
         .byte   >(FILA_LISTA + 32 * i)
         .endrepeat
         .byte   >FILA_MSJ
+        .byte   >FILA_AYUDA
 txt_lo:
-        .repeat FILAS + 2, i
+        .repeat FILAS + 3, i
         .byte   <(filas_txt + ANCHO * i)
         .endrepeat
 txt_hi:
-        .repeat FILAS + 2, i
+        .repeat FILAS + 3, i
         .byte   >(filas_txt + ANCHO * i)
         .endrepeat
 nom_desp:
@@ -2225,6 +2316,35 @@ m25:    .byte "La EEPROM no responde", 0
 m26:    .byte "EEPROM perdida al apagar", 0
 mensajes_lo: .byte <m1, <m2, <m3, <m4, <m5, <m6, <m7, <m8, <m9, <m10, <m11, <m12, <m13, <m14, <m15, <m16, <m17, <m18, <m19, <m20, <m21, <m22, <m23, <m24, <m25, <m26
 mensajes_hi: .byte >m1, >m2, >m3, >m4, >m5, >m6, >m7, >m8, >m9, >m10, >m11, >m12, >m13, >m14, >m15, >m16, >m17, >m18, >m19, >m20, >m21, >m22, >m23, >m24, >m25, >m26
+
+; Ayuda de cada error (fila 27, hasta 30 columnas), en el orden de los mensajes. Los avisos (15 y 24) no llevan ayuda.
+a1:     .byte "Solo archivos .nes o .fds", 0
+a2:     .byte "PRG y CHR: 512 KiB como mucho", 0
+a3:     .byte "Copia EDFC del zip a la SD", 0
+a4:     .byte "Mapper a", C_u, "n no soportado", 0
+a5:     .byte "Copia EDFC/MAPS del zip", 0
+a6:     .byte "B", C_o, "rralo y c", C_o, "pialo de nuevo", 0
+a7:     .byte "Revisa la SD y el contacto", 0
+a8:     .byte "Apaga y enciende la consola", 0
+a9:     .byte "Hasta 8 carpetas anidadas", 0
+a10:    .byte "Crea la carpeta EDFC/SAVE", 0
+a11:    .byte "Libera espacio en la SD", 0
+a12:    .byte C_INT, "SD protegida o da", C_n, "ada?", 0
+a13:    .byte "B", C_o, "rrala o c", C_o, "piala de nuevo", 0
+a14:    .byte "Revisa la SD y prueba otra vez", 0
+a16:    .byte "Se reintentar", C_a, " m", C_a, "s tarde", 0
+a17:    .byte "No hab", C_i, "a archivo para ella", 0
+a18:    .byte C_INT, "Has cambiado la SD?", 0
+a19:    .byte "Usa una imagen .fds correcta", 0
+a20:    .byte "Este disco a", C_u, "n no carga", 0
+a21:    .byte "Copia la BIOS del FDS ah", C_i, 0
+a22:    .byte "Usa un volcado de la consola", 0
+a23:    .byte "Usa la BIOS FDS original", 0
+a25:    .byte "Copia los RBF del zip", 0
+a26:    .byte "Pulsa RESET antes de apagar", 0
+a_nada: .byte 0
+ayudas_lo: .byte <a1, <a2, <a3, <a4, <a5, <a6, <a7, <a8, <a9, <a10, <a11, <a12, <a13, <a14, <a_nada, <a16, <a17, <a18, <a19, <a20, <a21, <a22, <a23, <a_nada, <a25, <a26
+ayudas_hi: .byte >a1, >a2, >a3, >a4, >a5, >a6, >a7, >a8, >a9, >a10, >a11, >a12, >a13, >a14, >a_nada, >a16, >a17, >a18, >a19, >a20, >a21, >a22, >a23, >a_nada, >a25, >a26
 
 cifras:
         .byte   "0123456789ABCDEF"
