@@ -71,24 +71,24 @@ cartridge; volume unchanged). **New in v0.6.6: the MMC5 voices (PCM channel) pla
 ## Requisitos / Requirements
 
 **ES**
-- **EverDrive N8 China Version, versión NO-PRO** (FPGA Cyclone II EP2C5), de NES o de Famicom. **No sirve para
-  el EverDrive N8 PRO ni para el N8 original de Krikzz.** Placas usadas en el desarrollo (etiqueta del circuito
-  impreso): NES (72 pines) `V2.0 2025-1`, `WB211982`; Famicom (60 pines) `V3.1 2024.07`.
+- Un **clon chino del EverDrive N8**, de NES o de Famicom. Probado y funcionando en: **EverDrive-N8 China
+  Version** de NES (placa `V2.0 2025-1`, `WB211982`), **EverGenesis-N8** de Famicom (placa `V3.1 2024.07`),
+  **EverDrive-N8 Plus Low Power Consumption**, **EverDrive-N8 Plus KY** y **EverDrive-N8 Pro** (clon). Fotos en el
+  README del repositorio. **No sirve para el EverDrive N8 PRO original de Krikzz** ni para su N8 original.
 - Una **microSD SDHC de 4 a 32 GB** (también vale una SDSC de 2 GB o menos). Las de 64 GB o más vienen en exFAT:
   sirven si se formatean en FAT32 (ver abajo), pero no hacen falta.
 - Un PC con lector de tarjetas.
-- Probado en una **NES NTSC**. En la Famicom los mappers ya se probaron con el OS de fábrica, pero nuestro OS y
-  nuestro 255 todavía no: si tienes una, cuéntanos cómo te va.
+- Probado en una **NES NTSC** y en una **Famicom**.
 
 **EN**
-- **EverDrive N8 China Version, NON-PRO version** (Cyclone II EP2C5 FPGA), NES or Famicom. **It does not work
-  on the EverDrive N8 PRO or on Krikzz's original N8.** Boards used during development (label on the circuit
-  board): NES (72 pins) `V2.0 2025-1`, `WB211982`; Famicom (60 pins) `V3.1 2024.07`.
+- A **Chinese clone of the EverDrive N8**, NES or Famicom. Tested and working on: the NES **EverDrive-N8
+  China Version** (board `V2.0 2025-1`, `WB211982`), the Famicom **EverGenesis-N8** (board `V3.1 2024.07`), the
+  **EverDrive-N8 Plus Low Power Consumption**, the **EverDrive-N8 Plus KY** and the **EverDrive-N8 Pro** (clone).
+  Photos in the repository README. **It does not work on Krikzz's original EverDrive N8 PRO** or his original N8.
 - An **SDHC microSD card from 4 to 32 GB** (an SDSC card of 2 GB or less also works). Cards of 64 GB or more
   come formatted as exFAT: they work if formatted as FAT32 (see below), but they are not needed.
 - A PC with a card reader.
-- Tested on an **NTSC NES**. On the Famicom the mappers were already tested with the factory OS, but our OS and
-  our 255 have not been yet: if you have one, let us know how it goes.
+- Tested on an **NTSC NES** and on a **Famicom**.
 
 ## Instalación / Installation
 
