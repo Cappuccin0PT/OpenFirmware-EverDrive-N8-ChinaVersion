@@ -82,13 +82,18 @@ cursor ▶: el rojo son los tiles `código XOR $80` de la fuente).
 
 | Fila | Diagnóstico oculto (de fábrica) | Diagnóstico a la vista |
 |---|---|---|
-| 2 | título `OpenFirmware N8 v0.6.6` (la versión de `src/version.inc`) | igual |
+| 2 | título `OpenFirmware N8 v0.6.6.5` (versión generada desde git, ver debajo de la tabla) | igual |
 | 3 | vacía | `Boot:` / `Inicio:` / `Início:` tipo del último arranque (`power-on`, `reset` o `back from game`, en el idioma activo) y, en las columnas 25-30, los contadores desde el último encendido (arranques, resets y vueltas, 2 cifras hexadecimales cada uno, seguidas) |
 | 4 | carpeta actual («Root»/«Raíz»/«Raiz» o su nombre) y, a la derecha, página/páginas | igual |
 | 5 | vacía (solo sale si la tarjeta falla: `SD: error nn R1=xx`) | `SD:` SDHC o SDSC, FAT16 o FAT32 y sectores por clúster (o `error nn R1=xx`; «cluster», «error» en el idioma activo) |
 | 6-25 | la lista: 20 entradas por página, el nombre en las 30 columnas | igual |
 | 26 | información del juego (mapper, tamaños, pila) y mensajes (por qué no se puede lanzar algo) | igual |
 | 27 | ayuda: `A open  B back  ◀ ▶ page` (en inglés; o, con un error en la fila 26, la ayuda de ese error) | `Pad:` / `Mando:` / `Controle:` botones en vivo, desde la columna siguiente al rótulo: A B S(elect) T (Start) U (arriba) D (abajo) L (izquierda) R (derecha) (o la ayuda del error) |
+
+**Versión del título:** la genera `herramientas/version.py` en cada `make` (en `build/version.inc`) desde git: la
+última etiqueta `vX.Y.Z…` y el número de compilación = commits desde ella. En el commit de una etiqueta sale `0.6.6`
+(lo que lleva una release); 5 commits después, `0.6.6.5`; con cambios sin confirmar, `0.6.6.5*`. Sin git, `0.0.0`.
+La misma versión sale en «Acerca de». `release/make_release.py` exige que coincida con la etiqueta.
 
 **Mensajes y ayuda (filas 26 y 27).** Un **error** sale en la fila 26 y, a la vez, una línea de ayuda en la 27 (en
 lugar de la ayuda fija o del `Mando:`; mientras se ve, el mando en vivo no escribe en esa fila). Se queda hasta que el
@@ -638,7 +643,7 @@ cambian. Las etiquetas van en las filas 6, 8, 13, 16, 19, 23 y 24 y los valores 
   la raíz con el cursor arriba; al volver de un juego el cursor sigue sobre él, y el último juego se sigue guardando.
 - **«Controls» / «Controles»:** **A** o **▶** abren una página con los botones del menú (lista, Select+◀▶,
   Select+Start) y de los juegos (RESET, el kit Lava, B+Select del FDS); **B**, **A** o **Start** vuelven a las opciones.
-- **«About» / «Acerca de» / «Sobre»:** **A** o **▶** abren una página con la versión (de `version.inc`), el
+- **«About» / «Acerca de» / «Sobre»:** **A** o **▶** abren una página con la versión (la misma del título), el
   desarrollador, la licencia, el repositorio y Ko-fi; se cierra igual que Controles.
 
 **B** o **Start** vuelven a la lista. No choca con el reset del kit Lava (Select y luego Select+A).

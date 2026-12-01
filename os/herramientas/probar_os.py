@@ -1114,6 +1114,7 @@ for nombre, mensaje in (('Roto', 'Imagen FDS no válida'), ('Carga propia', tx('
 # ------------------------------------------------------------------ F4: lanzar un disco FDS y guardarlo al volver
 rbf254 = bytes((i * 11 + 5) & 0xFF for i in range(40000))
 parche_bin = (RAIZ / 'os/build/fds_parche.bin').read_bytes()
+VERSION_OS = re.search(r'VERSION_OS "([^"]*)"', (RAIZ / 'os/build/version.inc').read_text()).group(1)
 BIOS_F4 = forzar_crc(RELLENO_BIOS, 100, bios_si[0])
 
 def poner(d, pos, b):
@@ -1389,7 +1390,7 @@ m, ok = arrancar(img3, diag=False, idioma=0)
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
 volcados_idioma = [('pantalla principal, de fábrica (inglés)', pan)]
-comprobar(ok and 'OpenFirmware N8 v0.6.6' in fila_texto(pan, 2), f'título: «{fila_texto(pan, 2)}» (la versión de os/src/version.inc)')
+comprobar(ok and fila_texto(pan, 2) == 'OpenFirmware N8 v' + VERSION_OS, f'título: «{fila_texto(pan, 2)}» (la versión de os/build/version.inc: {VERSION_OS})')
 comprobar(fila_texto(pan, 3) == '' and fila_texto(pan, 5) == '' and 'Boot:' not in pan and 'SD:' not in pan and 'Pad' not in pan,
           'de fábrica el diagnóstico está oculto: sin «Boot:», «SD:» ni «Pad:» y las filas 3 y 5 vacías')
 comprobar(fila_texto(pan, FILA_AYUDA) == tx('ayuda', 'en') == 'A open  B back  ◀ ▶ page', f'de fábrica, en inglés: la ayuda va en la fila 27: «{fila_texto(pan, FILA_AYUDA)}»')
@@ -1402,7 +1403,7 @@ comprobar(solo_lectura(m), 'el inglés de fábrica no escribe nada en la tarjeta
 m, ok = arrancar(img3, diag=False)
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
-comprobar(ok and 'OpenFirmware N8 v0.6.6' in fila_texto(pan, 2), f'título: «{fila_texto(pan, 2)}» (la versión de os/src/version.inc)')
+comprobar(ok and fila_texto(pan, 2) == 'OpenFirmware N8 v' + VERSION_OS, f'título: «{fila_texto(pan, 2)}» (la versión de os/build/version.inc: {VERSION_OS})')
 comprobar(fila_texto(pan, 3) == '' and fila_texto(pan, 5) == '' and 'Inicio:' not in pan and 'SD:' not in pan and 'Mando' not in pan,
           'sin diagnóstico: sin «Inicio:», «SD:» ni «Mando:» y las filas 3 y 5 vacías')
 comprobar(fila_texto(pan, FILA_AYUDA) == tx('ayuda'), f'la ayuda va en la fila 27: «{fila_texto(pan, FILA_AYUDA)}»')

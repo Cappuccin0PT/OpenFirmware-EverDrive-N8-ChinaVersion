@@ -5,6 +5,11 @@ OBJS := $(B)/arranque.o $(B)/principal.o $(B)/sd.o $(B)/fat.o $(B)/lanzar.o $(B)
 
 all: $(B)/OS.BIN $(B)/fds_parche.bin $(B)/LANG.BIN
 
+# La versión del título (y de «Acerca de») sale de git cada vez: última etiqueta + commits desde ella (version.py). Solo
+# se reescribe si cambia, así que no recompila de más.
+$(B)/version.inc: FORCE | $(B)
+	python3 -I herramientas/version.py $@
+
 $(B)/fuente.glf: herramientas/fuente.py | $(B)
 	python3 -I $< $@
 
@@ -15,7 +20,7 @@ $(B)/textos_ids.inc: textos.json herramientas/textos.py herramientas/fuente.py |
 
 $(B)/idioma_en.bin $(B)/LANG.BIN: $(B)/textos_ids.inc
 
-$(B)/%.o: src/%.s src/os.inc src/version.inc src/fds_tablas.inc $(B)/fuente.glf $(B)/textos_ids.inc | $(B)
+$(B)/%.o: src/%.s src/os.inc $(B)/version.inc src/fds_tablas.inc $(B)/fuente.glf $(B)/textos_ids.inc | $(B)
 	ca65 -I src -I $(B) --bin-include-dir $(B) -o $@ $<
 
 $(B)/idioma.o: $(B)/idioma_en.bin
@@ -37,4 +42,6 @@ $(B):
 clean:
 	rm -rf $(B)
 
-.PHONY: all clean
+FORCE:
+
+.PHONY: all clean FORCE

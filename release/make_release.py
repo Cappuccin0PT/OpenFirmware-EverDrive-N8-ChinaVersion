@@ -40,12 +40,14 @@ def main():
     ver = sys.argv[1]
     if git("status", "--porcelain"):
         sys.exit("el árbol git tiene cambios sin confirmar: haz commit antes de empaquetar")
-    # La versión que enseña el título del menú (os/src/version.inc) tiene que ser la de la etiqueta: v0.6.6-beta -> 0.6.6
+    # La versión del título del menú la genera os/herramientas/version.py desde git (os/build/version.inc): en el commit
+    # de la etiqueta sale sin número de compilación (v0.6.6-beta -> 0.6.6). Si no coincide, falta etiquetar o recompilar.
     m_ver = re.match(r"v?(\d+\.\d+\.\d+)", ver)
-    inc = re.search(r'VERSION_OS\s+"([^"]*)"', (ROOT / "os/src/version.inc").read_text())
+    inc_f = ROOT / "os/build/version.inc"
+    inc = re.search(r'VERSION_OS\s+"([^"]*)"', inc_f.read_text()) if inc_f.exists() else None
     if not m_ver or not inc or inc.group(1) != m_ver.group(1):
-        sys.exit(f"os/src/version.inc dice {inc.group(1) if inc else '?'} y la etiqueta {ver} pide "
-                 f"{m_ver.group(1) if m_ver else '?'}: ajusta VERSION_OS y recompila (make -C os)")
+        sys.exit(f"os/build/version.inc dice {inc.group(1) if inc else '?'} y la etiqueta {ver} pide "
+                 f"{m_ver.group(1) if m_ver else '?'}: etiqueta este commit con {ver} y recompila (make -C os)")
     commit = git("rev-parse", "--short", "HEAD")
     out = ROOT / "release/out"
     name = f"OpenFirmware-N8-{ver}"
