@@ -271,13 +271,19 @@ Carga rápida: SMB3 (384 KiB) se carga en unos 3,8 s (antes 9,5 s).
   juego bajo el cursor (mapper, tamaños, pila), la entrada seleccionada en rojo, ◀▶ cambia de página, Select+◀▶
   salta de letra en letra y, al encender, vuelve al último juego.
 
-Qué falta: modo banco y CRC del juego. **Es experimental**: pruébalo en una microSD de pruebas.
+- **Idiomas** (inglés, español y portugués de Brasil): el menú sale **en inglés de fábrica** y la primera opción de
+  Select+Start («Language / Idioma») cambia el idioma, que se guarda. El inglés va dentro de `OS.BIN`; el español y el
+  portugués, en `EDFC/LANG.BIN` (`make -C os` lo deja en `os/build/LANG.BIN`; el zip de la release ya lo incluye). Si
+  falta `EDFC/LANG.BIN` el OS sigue en inglés y avisa. Todos los textos salen de `os/textos.json`.
+
+Qué falta: CRC del juego. **Es experimental**: pruébalo en una microSD de pruebas.
 
 Para probarlo:
 1. `make -C os` (necesita cc65 y Python 3).
 2. En la microSD, renombra el `EDFC/OS.BIN` de fábrica a `EDFC/OS_V13.BIN` y copia `os/build/OS.BIN` en su
-   lugar. Para volver al OS de fábrica, deshaz el cambio.
-3. El archivo tiene que quedar **contiguo** en la tarjeta: lo más seguro es copiarlo en una tarjeta recién
+   lugar. Para volver al OS de fábrica, deshaz el cambio. Para tener español y portugués, copia también
+   `os/build/LANG.BIN` en `EDFC/`.
+3. Los archivos tienen que quedar **contiguos** en la tarjeta: lo más seguro es copiarlos en una tarjeta recién
    formateada.
 
 Detalles en `os/LEEME.md`. La BIOS y el arranque están estudiados en `docs/bios-n8-clon.md` y
@@ -310,13 +316,20 @@ Fast loading: SMB3 (384 KiB) loads in about 3.8 s (it used to take 9.5 s).
   cursor (mapper, sizes, battery), the selected entry in red, ◀▶ changes page, Select+◀▶ jumps from letter to letter
   and, at power-on, it goes back to the last game.
 
-Still missing: test-bench mode and the game CRC. **It is experimental**: try it on a spare microSD card.
+- **Languages** (English, Spanish and Brazilian Portuguese): the menu is **in English by default** and the first
+  Select+Start option ("Language / Idioma") changes the language, which is saved. English is inside `OS.BIN`;
+  Spanish and Portuguese are in `EDFC/LANG.BIN` (`make -C os` leaves it in `os/build/LANG.BIN`; the release zip
+  already includes it). If `EDFC/LANG.BIN` is missing the OS stays in English and says so. All texts come from
+  `os/textos.json`.
+
+Still missing: the game CRC. **It is experimental**: try it on a spare microSD card.
 
 To try it:
 1. `make -C os` (needs cc65 and Python 3).
 2. On the microSD card, rename the factory `EDFC/OS.BIN` to `EDFC/OS_V13.BIN` and copy `os/build/OS.BIN` in
-   its place. To go back to the factory OS, undo the change.
-3. The file must end up **contiguous** on the card: the safest way is to copy it to a freshly formatted card.
+   its place. To go back to the factory OS, undo the change. For Spanish and Portuguese also copy
+   `os/build/LANG.BIN` to `EDFC/`.
+3. The files must end up **contiguous** on the card: the safest way is to copy them to a freshly formatted card.
 
 Details are in `os/LEEME.md`. The BIOS and the boot process are studied in `docs/bios-n8-clon.md` and
 `docs/os-propio-viabilidad.md`. `tools/bios/` is our own emulator of the cartridge that runs the real BIOS
@@ -403,7 +416,7 @@ python3 -I tools/n8sim/difftest.py --instancias --clk-auto GAME.nes   # ES: jueg
 python3 -I tools/n8sim/fuzz/fuzz.py 4 85 --semilla 1                  # ES: fuzz de los mappers 4 y 85
                                                                       # EN: fuzz mappers 4 and 85
 
-make -C os                       # os/build/OS.BIN (cc65)
+make -C os                       # os/build/OS.BIN y os/build/LANG.BIN (cc65)
 python3 -I os/herramientas/probar_os.py --bios BIOS.bin --rbf 255.RBF --trabajo /tmp/carpeta-nueva
                                  # ES: el OS con la BIOS real en el emulador (volcado no incluido)
                                  # EN: the OS with the real BIOS in the emulator (dump not included)

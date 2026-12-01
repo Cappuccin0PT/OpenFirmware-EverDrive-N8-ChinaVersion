@@ -25,12 +25,13 @@
         .setcpu "6502"
         .include "os.inc"
         .include "version.inc"
+        .include "textos_ids.inc"
 
         .export principal, nmi, ppu_dir, cadena, info_de_ent, dec16, fila_blanca, copia_src
-        .export mensajes_lo, mensajes_hi, vol_reg, textos_fijos, espacio, sin_scroll, repetir, subir_filas
-        .export reencender, firma_opc, opc_bits, pintar_fijos, compon_ayuda, ayudas_lo, ayudas_hi, temas
+        .export vol_reg, textos_fijos, espacio, sin_scroll, repetir, subir_filas, releer_lista
+        .export reencender, firma_opc, opc_bits, pintar_fijos, compon_ayuda, temas
         .exportzp antes, nuevos, fila_sub, filas_pend, sel_ant
-        .import opc_pantalla
+        .import opc_pantalla, txt_src, txt_ptr, idioma_arranque
         .exportzp ptr, dst, src, botones, nmis, mando_on, w16
         .import banco
         .import tipo_arranque, arranques, resets, vueltas
@@ -100,11 +101,14 @@ repintar:   .res 1              ; 1 = se ha leído una página: volver a poner e
 msg_num:    .res 1              ; mensaje que se está mostrando (L_* o M_*), mientras mensaje lo prepara
 ayuda_msg:  .res 1              ; mensaje cuya ayuda está en la fila 27 (0 = la ayuda fija o el «Mando:» del diagnóstico)
 aviso_cnt:  .res 1              ; fotogramas que faltan para que un aviso (M_GUARDADA, M_DISCO) se borre solo (0 = nada)
+idi_fallo:  .res 1              ; L_SINLANG si al arrancar no se pudo cargar el idioma guardado
+mando_lo:   .res 1              ; byte bajo de la dirección de la PPU donde van los botones del mando en vivo (diagnóstico)
 
         .segment "BSS"
 vol_reg:    .res 1              ; volumen del sonido de expansión: 0-8 (4 = calibrado), el valor del reg 137
 opc_bits:   .res 1              ; opciones: bit 0 = diagnóstico a la vista (de fábrica, 0); bit 1 = 1: no abrir el último juego al
-                                ; encender (de fábrica, 0 = sí); bits 2-3 = tema de colores (0 = clásico) (opciones.s)
+                                ; encender (de fábrica, 0 = sí); bits 2-3 = tema de colores (0 = clásico); bits 4-5 = idioma
+                                ; (0 inglés, 1 español, 2 portugués; el 3 no vale) (opciones.s, idioma.s)
 diag_err:   .res 1              ; código del error de la tarjeta o de la FAT que se ve en la fila de la SD
 
         .segment "GRANDE"
@@ -169,11 +173,21 @@ principal:
 :       jsr     fat_montar
         bcc     :+
         jmp     @error_fat
+:       lda     #0                      ; el idioma guardado a la ranura (si no está ya); si falla, su aviso va el último
+        sta     idi_fallo
+        jsr     idioma_arranque
+        bcc     :+
+        lda     #L_SINLANG
+        sta     idi_fallo
 :       jsr     partida_pendiente       ; la partida del último juego (vuelta de juego o encendido con pila)
         sta     msj_ini
         jsr     fds_pend                ; y su disco FDS (solo al volver: la SRAM PRG no tiene pila)
         cmp     #0
         beq     :+
+        sta     msj_ini
+:       lda     msj_ini
+        bne     :+
+        lda     idi_fallo
         sta     msj_ini
 :
         jsr     banco                   ; con EDFC/BANCO.TXT: la pantalla del modo banco (no vuelve)
@@ -597,6 +611,23 @@ cambiar_carpeta:
         sta     info_pag
         jmp     reencender
 
+; Tras cambiar de idioma en las opciones: la zona de trabajo (el índice del orden alfabético) se pisó al leer LANG.BIN.
+; Se vuelve a recorrer la carpeta (con la pantalla apagada: llama opciones.s), se rehace la página a la vista
+; (cabecera y «carpeta vacía» en el idioma nuevo) y se borra el mensaje de antes, que estaba en el idioma anterior.
+releer_lista:
+        jsr     escanear
+        bcc     @ok
+        lda     #0                      ; la carpeta no se lee: la raíz
+        sta     ruta_n
+        sta     pagina
+        sta     fila_c
+        jsr     escanear
+@ok:    jsr     leer_pagina
+        jsr     borrar_msj
+        lda     #$FF                    ; la información del juego, otra vez cuando el cursor se quede quieto
+        sta     info_pag
+        rts
+
 ; dir_ent = entrada de la fila del cursor. Acarreo = 1 si falla.
 buscar_sel:
         lda     fila_c
@@ -741,11 +772,9 @@ mensaje:
         jsr     fila_blanca
         pla
         pha
+        asl                             ; el texto del mensaje n está en la tabla en 2 * n
         tax
-        lda     mensajes_lo-1,x
-        sta     src
-        lda     mensajes_hi-1,x
-        sta     src+1
+        jsr     txt_src
         ldy     #0
         jsr     copia_src
         pla
@@ -842,23 +871,19 @@ compon_ayuda:
         ldx     #FILA_AYU
         jsr     fila_dst
         jsr     fila_blanca
-        ldx     ayuda_msg
+        lda     ayuda_msg
         beq     @fija
-        lda     ayudas_lo-1,x
-        sta     src
-        lda     ayudas_hi-1,x
+        asl                             ; la ayuda del mensaje n: T_A0 + 2 * n
+        clc
+        adc     #T_A0
+        tax
         jmp     @copia
-@fija:  lda     opc_bits
+@fija:  ldx     #T_AYUDA
+        lda     opc_bits
         and     #1
-        bne     @mando
-        lda     #<(t_ayuda + 2)         ; (los dos primeros bytes de un texto son su dirección en la PPU)
-        sta     src
-        lda     #>(t_ayuda + 2)
-        jmp     @copia
-@mando: lda     #<(t_mando + 2)
-        sta     src
-        lda     #>(t_mando + 2)
-@copia: sta     src+1
+        beq     @copia
+        ldx     #T_MANDO
+@copia: jsr     txt_src
         ldy     #0
         jmp     copia_src
 
@@ -1085,12 +1110,10 @@ leer_pagina:
         bne     @cab
         ldx     #1
         jsr     fila_dst
+        ldx     #T_VACIA
+        jsr     txt_src
         ldy     #0
-@t:     lda     t_vacia,y
-        beq     @cab
-        sta     (dst),y
-        iny
-        bne     @t
+        jsr     copia_src
 @cab:   jsr     cabecera
         lda     fila_c
         cmp     filas_pag
@@ -1133,12 +1156,11 @@ cabecera:
         jsr     fila_blanca
         ldx     ruta_n
         bne     @sub
+        ldx     #T_RAIZ
+        jsr     txt_src
         ldy     #0
-@r:     lda     t_raiz,y
-        beq     @pag
-        sta     (dst),y
-        iny
-        bne     @r
+        jsr     copia_src
+        jmp     @pag
 @sub:   lda     nom_desp-1,x
         tax
         ldy     #0
@@ -1447,11 +1469,9 @@ info_de_ent:
         bne     @msj
         jmp     info_fds
 @noines: lda    #L_NOINES
-@msj:   tax                             ; no se puede lanzar: el mismo texto que al intentarlo
-        lda     mensajes_lo-1,x
-        sta     src
-        lda     mensajes_hi-1,x
-        sta     src+1
+@msj:   asl                             ; no se puede lanzar: el mismo texto que al intentarlo
+        tax
+        jsr     txt_src
         ldy     #0
         jmp     copia_src
 @rom:   ldy     #0                      ; «Mapper N  PRGK+CHRK  pila»
@@ -1509,37 +1529,41 @@ info_de_ent:
 @pila:  lda     l_cfg
         and     #$02
         beq     @fin
-        lda     #<t_pila
-        sta     src
-        lda     #>t_pila
-        sta     src+1
+        lda     #' '
+        sta     (dst),y
+        iny
+        sta     (dst),y
+        iny
+        ldx     #T_PILA
+        jsr     txt_src
         jmp     copia_src
 @fin:   rts
 
 ; «Disco FDS  2 caras  SMB r0» (el código y la revisión del bloque 1, si el código son letras o cifras).
 info_fds:
         ldy     #0
-        lda     #<t_fds
-        sta     src
-        lda     #>t_fds
-        sta     src+1
+        ldx     #T_FDS
+        jsr     txt_src
         jsr     copia_src
+        lda     #' '
+        sta     (dst),y
+        iny
+        sta     (dst),y
+        iny
         lda     fds_caras
         ora     #'0'
         sta     (dst),y
         iny
-        lda     #<t_caras
-        sta     src
-        lda     #>t_caras
-        sta     src+1
+        lda     #' '
+        sta     (dst),y
+        iny
+        ldx     #T_CARAS
         lda     fds_caras
         cmp     #1
         bne     :+
-        lda     #<t_cara
-        sta     src
-        lda     #>t_cara
-        sta     src+1
-:       jsr     copia_src
+        ldx     #T_CARA
+:       jsr     txt_src
+        jsr     copia_src
         ldx     #2                      ; ¿código legible?
 @l:     lda     fds_cod,x
         cmp     #'0'
@@ -1887,7 +1911,13 @@ opc_cargar:
         cmp     OPC+7
         bne     @no
         lda     OPC+6
-        and     #%1111
+        and     #%111111
+        sta     opc_bits
+        and     #%110000                ; el idioma 3 no existe: inglés
+        cmp     #%110000
+        bne     @no
+        lda     opc_bits
+        and     #%001111
         sta     opc_bits
 @no:    rts
 
@@ -1949,17 +1979,19 @@ pintar_fijos:
         lda     sd_bien
         bne     @ayuda
         jsr     fila_sd
-@ayuda: lda     #<t_ayuda
-        sta     ptr
-        lda     #>t_ayuda
-        sta     ptr+1
-        jmp     textos_fijos
-@diag:  lda     #<textos_diag
-        sta     ptr
-        lda     #>textos_diag
-        sta     ptr+1
-        jsr     textos_fijos
-        jsr     valores_arranque
+@ayuda: en      FILA_AYUDA
+        ldx     #T_AYUDA
+        jsr     txt_ptr
+        jmp     cadena
+@diag:  jsr     fila_arr
+        en      FILA_MANDO              ; el rótulo del mando; los botones los escribe valores_vivos desde la columna siguiente
+        ldx     #T_MANDO
+        jsr     txt_ptr
+        jsr     cadena
+        tya
+        sec                             ; (Y = letras del rótulo: la columna de los botones es la que sigue a un espacio)
+        adc     #<FILA_MANDO
+        sta     mando_lo
         jmp     fila_sd
 
 ; ANCHO espacios desde la dirección de la PPU en A:X (ya puesta con `en`).
@@ -1970,7 +2002,7 @@ limpia_fila:
         bne     @b
         rts
 
-; «SD: SDHC FAT32 clúster 40» o «SD: error 01 R1=82».
+; «SD: SDHC FAT32 cluster 40» o «SD: error 01 R1=82» (cluster y error en el idioma de la ranura).
 fila_sd:
         en      FILA_SD
         escribe t_sd
@@ -1987,9 +2019,16 @@ fila_sd:
         escribe t_fat16
         jmp     @spc
 @f32:   escribe t_fat32
-@spc:   lda     fat_spc
+@spc:   ldx     #T_CLUSTER
+        jsr     txt_ptr
+        jsr     cadena
+        jsr     espacio
+        lda     fat_spc
         jmp     hex
-@error: escribe t_error
+@error: ldx     #T_ERROR
+        jsr     txt_ptr
+        jsr     cadena
+        jsr     espacio
         lda     diag_err
         jsr     hex
         escribe t_r1
@@ -2179,26 +2218,32 @@ textos_fijos:
         jmp     @r
 @fin:   rts
 
-valores_arranque:
-        en      FILA_ARR + 5
-        ldx     tipo_arranque
-        lda     nombres_tipo_lo,x
-        sta     ptr
-        lda     nombres_tipo_hi,x
-        sta     ptr+1
+; Fila 3: «Boot: power-on» y, en las columnas 25-30, los contadores (entradas, resets y vueltas) en hexadecimal.
+fila_arr:
+        en      FILA_ARR
+        ldx     #T_ARR
+        jsr     txt_ptr
         jsr     cadena
-        en      FILA_ARR + 22           ; columnas 23-30: entradas, resets y vueltas, en hexadecimal
+        jsr     espacio
+        lda     tipo_arranque           ; frio, reset y vuelta van seguidos en la tabla
+        asl
+        clc
+        adc     #T_FRIO
+        tax
+        jsr     txt_ptr
+        jsr     cadena
+        en      FILA_ARR + 24
         lda     arranques
         jsr     hex
-        jsr     espacio
         lda     resets
         jsr     hex
-        jsr     espacio
         lda     vueltas
         jmp     hex
 
 valores_vivos:
-        en      FILA_MANDO + 7
+        lda     #>FILA_MANDO
+        ldx     mando_lo
+        jsr     ppu_dir
         lda     botones
         sta     tmp
         ldx     #0
@@ -2238,36 +2283,15 @@ FILA_MANDO = NT + 27 * 32 + 1
 textos:
         texto   FILA_TIT,           {"OpenFirmware N8 v", VERSION_OS}
         .byte   $FF
-t_ayuda:
-        texto   FILA_AYUDA,         {"A abrir  B volver  ", C_IZQ, C_CURSOR, " p", C_a, "gina"}
-        .byte   $FF
-textos_diag:
-        texto   FILA_ARR,           "Arr:"
-t_mando:
-        texto   FILA_MANDO,         "Mando:"
-        .byte   $FF
-
-nombre_frio:    .byte "fr", C_i, "o (BIOS)", 0
-nombre_reset:   .byte "reset", 0
-nombre_vuelta:  .byte "vuelta de juego", 0
-nombres_tipo_lo: .byte <nombre_frio, <nombre_reset, <nombre_vuelta
-nombres_tipo_hi: .byte >nombre_frio, >nombre_reset, >nombre_vuelta
 
 t_sd:       .byte "SD: ", 0
 t_sdhc:     .byte "SDHC ", 0
 t_sdsc:     .byte "SDSC ", 0
-t_fat16:    .byte "FAT16 cl", C_u, "ster ", 0
-t_fat32:    .byte "FAT32 cl", C_u, "ster ", 0
-t_error:    .byte "error ", 0
+t_fat16:    .byte "FAT16 ", 0
+t_fat32:    .byte "FAT32 ", 0
 t_r1:       .byte " R1=", 0
-t_raiz:     .byte "Ra", C_i, "z", 0
-t_vacia:    .byte "(carpeta vac", C_i, "a)", 0
 t_mapper:   .byte "Mapper ", 0
-t_pila:     .byte "  pila", 0
 t_ram:      .byte "RAM", 0
-t_fds:      .byte "Disco FDS  ", 0
-t_caras:    .byte " caras", 0
-t_cara:     .byte " cara", 0
 firma_ult:  .byte "N8UL"
 firma_opc:  .byte "N8OP"
 
@@ -2302,65 +2326,8 @@ pot10:  .byte   1, 10, 100
 pot10_hi: .byte 0, 0, 0
 n_punto: .byte  ".          "
 
-; mensajes del lanzador (L_* de lanzar.s) y M_PROF
+; mensajes del lanzador (L_* de lanzar.s): sus textos y ayudas están en el bloque de idioma (textos.json: m1-m27, a1-a27)
 M_PROF = 9
-m1:     .byte "No es una ROM iNES", 0
-m2:     .byte "Tama", C_n, "o de ROM no admitido", 0
-m3:     .byte "Falta EDFC/MAPROUT.BIN", 0
-m4:     .byte "Mapper sin RBF: ", 0
-m5:     .byte "No encuentro el RBF ", 0
-m6:     .byte "RBF fragmentado en la SD", 0
-m7:     .byte "Error de lectura ", 0
-m8:     .byte "El FPGA no se configura", 0
-m9:     .byte "Demasiadas carpetas", 0
-m10:    .byte "Falta la carpeta EDFC/SAVE", 0
-m11:    .byte "SD llena: no cabe la partida", 0
-m12:    .byte "Error al escribir la SD ", 0
-m13:    .byte "Partida vac", C_i, "a en EDFC/SAVE", 0
-m14:    .byte "Sin guardar la anterior: ", 0
-m15:    .byte "Partida guardada", 0
-m16:    .byte "Partida no guardada: ", 0
-m17:    .byte "Partida no encontrada", 0
-m18:    .byte "No encuentro el archivo", 0
-m19:    .byte "Imagen FDS no v", C_a, "lida", 0
-m20:    .byte "Disco FDS con carga propia", 0
-m21:    .byte "Falta EDFC/DISKSYS.ROM", 0
-m22:    .byte "BIOS FDS de emulador", 0
-m23:    .byte "BIOS FDS desconocida", 0
-m24:    .byte "Disco FDS guardado", 0
-m25:    .byte "La EEPROM no responde", 0
-m26:    .byte "EEPROM perdida al apagar", 0
-mensajes_lo: .byte <m1, <m2, <m3, <m4, <m5, <m6, <m7, <m8, <m9, <m10, <m11, <m12, <m13, <m14, <m15, <m16, <m17, <m18, <m19, <m20, <m21, <m22, <m23, <m24, <m25, <m26
-mensajes_hi: .byte >m1, >m2, >m3, >m4, >m5, >m6, >m7, >m8, >m9, >m10, >m11, >m12, >m13, >m14, >m15, >m16, >m17, >m18, >m19, >m20, >m21, >m22, >m23, >m24, >m25, >m26
-
-; Ayuda de cada error (fila 27, hasta 30 columnas), en el orden de los mensajes. Los avisos (15 y 24) no llevan ayuda.
-a1:     .byte "Solo archivos .nes o .fds", 0
-a2:     .byte "PRG y CHR: 512 KiB como mucho", 0
-a3:     .byte "Copia EDFC del zip a la SD", 0
-a4:     .byte "Mapper a", C_u, "n no soportado", 0
-a5:     .byte "Copia EDFC/MAPS del zip", 0
-a6:     .byte "B", C_o, "rralo y c", C_o, "pialo de nuevo", 0
-a7:     .byte "Revisa la SD y el contacto", 0
-a8:     .byte "Apaga y enciende la consola", 0
-a9:     .byte "Hasta 8 carpetas anidadas", 0
-a10:    .byte "Crea la carpeta EDFC/SAVE", 0
-a11:    .byte "Libera espacio en la SD", 0
-a12:    .byte C_INT, "SD protegida o da", C_n, "ada?", 0
-a13:    .byte "B", C_o, "rrala o c", C_o, "piala de nuevo", 0
-a14:    .byte "Revisa la SD y prueba otra vez", 0
-a16:    .byte "Se reintentar", C_a, " m", C_a, "s tarde", 0
-a17:    .byte "No hab", C_i, "a archivo para ella", 0
-a18:    .byte C_INT, "Has cambiado la SD?", 0
-a19:    .byte "Usa una imagen .fds correcta", 0
-a20:    .byte "Este disco a", C_u, "n no carga", 0
-a21:    .byte "Copia la BIOS del FDS ah", C_i, 0
-a22:    .byte "Usa un volcado de la consola", 0
-a23:    .byte "Usa la BIOS FDS original", 0
-a25:    .byte "Copia los RBF del zip", 0
-a26:    .byte "Pulsa RESET antes de apagar", 0
-a_nada: .byte 0
-ayudas_lo: .byte <a1, <a2, <a3, <a4, <a5, <a6, <a7, <a8, <a9, <a10, <a11, <a12, <a13, <a14, <a_nada, <a16, <a17, <a18, <a19, <a20, <a21, <a22, <a23, <a_nada, <a25, <a26
-ayudas_hi: .byte >a1, >a2, >a3, >a4, >a5, >a6, >a7, >a8, >a9, >a10, >a11, >a12, >a13, >a14, >a_nada, >a16, >a17, >a18, >a19, >a20, >a21, >a22, >a23, >a_nada, >a25, >a26
 
 cifras:
         .byte   "0123456789ABCDEF"

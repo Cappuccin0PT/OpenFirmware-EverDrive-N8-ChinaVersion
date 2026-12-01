@@ -1,14 +1,24 @@
-# Makefile del OS propio (etapa 1). Salida: build/OS.BIN (32 KiB). Necesita cc65 (ca65, ld65) y Python 3.
+# Makefile del OS propio (etapa 1). Salida: build/OS.BIN (32 KiB) y build/LANG.BIN (español y portugués, para EDFC/).
+# Necesita cc65 (ca65, ld65) y Python 3.
 B := build
-OBJS := $(B)/arranque.o $(B)/principal.o $(B)/sd.o $(B)/fat.o $(B)/lanzar.o $(B)/partida.o $(B)/orden.o $(B)/banco.o $(B)/fds.o $(B)/fds_ovl.o $(B)/opciones.o $(B)/eeprom.o
+OBJS := $(B)/arranque.o $(B)/principal.o $(B)/sd.o $(B)/fat.o $(B)/lanzar.o $(B)/partida.o $(B)/orden.o $(B)/banco.o $(B)/fds.o $(B)/fds_ovl.o $(B)/opciones.o $(B)/eeprom.o $(B)/idioma.o
 
-all: $(B)/OS.BIN $(B)/fds_parche.bin
+all: $(B)/OS.BIN $(B)/fds_parche.bin $(B)/LANG.BIN
 
 $(B)/fuente.glf: herramientas/fuente.py | $(B)
 	python3 -I $< $@
 
-$(B)/%.o: src/%.s src/os.inc src/version.inc src/fds_tablas.inc $(B)/fuente.glf | $(B)
-	ca65 -I src --bin-include-dir $(B) -o $@ $<
+# Los textos (una sola fuente: textos.json) en los tres idiomas: las constantes T_*, el bloque inglés que va dentro de
+# OS.BIN (la ranura de idioma.s) y EDFC/LANG.BIN con los tres bloques.
+$(B)/textos_ids.inc: textos.json herramientas/textos.py herramientas/fuente.py | $(B)
+	python3 -I herramientas/textos.py textos.json $(B)
+
+$(B)/idioma_en.bin $(B)/LANG.BIN: $(B)/textos_ids.inc
+
+$(B)/%.o: src/%.s src/os.inc src/version.inc src/fds_tablas.inc $(B)/fuente.glf $(B)/textos_ids.inc | $(B)
+	ca65 -I src -I $(B) --bin-include-dir $(B) -o $@ $<
+
+$(B)/idioma.o: $(B)/idioma_en.bin
 
 # Bloque del parche FDS (corre en $5000): lo incluye fds.s y lo usa tools/fds/probar_parche.py.
 $(B)/fds_parche.bin: src/fds_parche.s fds_parche.cfg | $(B)

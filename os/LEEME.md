@@ -22,7 +22,8 @@ make -C os
 ```
 
 Sale `os/build/OS.BIN`: 32 KiB, primer byte `SEI` y la página `$FC00` vacía. `comprobar_os.py` comprueba
-estos requisitos en cada compilación.
+estos requisitos en cada compilación. También sale `os/build/LANG.BIN`, que va en `EDFC/` de la SD junto a `OS.BIN`
+(español y portugués; ver «Idiomas»).
 
 Prueba con la BIOS real en el modelo de `tools/bios` (la BIOS no está en el repo, ver
 [tools/bios/README.md](../tools/bios/README.md)):
@@ -82,12 +83,12 @@ cursor ▶: el rojo son los tiles `código XOR $80` de la fuente).
 | Fila | Diagnóstico oculto (de fábrica) | Diagnóstico a la vista |
 |---|---|---|
 | 2 | título `OpenFirmware N8 v0.6.6` (la versión de `src/version.inc`) | igual |
-| 3 | vacía | `Arr:` tipo del último arranque (frío (BIOS), reset o vuelta de juego) y, en las columnas 23-30, los contadores desde el último encendido (arranques, resets y vueltas, en hexadecimal) |
-| 4 | carpeta actual («Raíz» o su nombre) y, a la derecha, página/páginas | igual |
-| 5 | vacía (solo sale si la tarjeta falla: `SD: error nn R1=xx`) | `SD:` SDHC o SDSC, FAT16 o FAT32 y sectores por clúster (o `error nn R1=xx`) |
+| 3 | vacía | `Boot:` / `Inicio:` / `Início:` tipo del último arranque (`power-on`, `reset` o `back from game`, en el idioma activo) y, en las columnas 25-30, los contadores desde el último encendido (arranques, resets y vueltas, 2 cifras hexadecimales cada uno, seguidas) |
+| 4 | carpeta actual («Root»/«Raíz»/«Raiz» o su nombre) y, a la derecha, página/páginas | igual |
+| 5 | vacía (solo sale si la tarjeta falla: `SD: error nn R1=xx`) | `SD:` SDHC o SDSC, FAT16 o FAT32 y sectores por clúster (o `error nn R1=xx`; «cluster», «error» en el idioma activo) |
 | 6-25 | la lista: 20 entradas por página, el nombre en las 30 columnas | igual |
 | 26 | información del juego (mapper, tamaños, pila) y mensajes (por qué no se puede lanzar algo) | igual |
-| 27 | ayuda: `A abrir  B volver  ◀▶ página` (o, con un error en la fila 26, la ayuda de ese error) | `Mando:` botones en vivo: A B S(elect) T (Start) U (arriba) D (abajo) L (izquierda) R (derecha) (o la ayuda del error) |
+| 27 | ayuda: `A open  B back  ◀ ▶ page` (en inglés; o, con un error en la fila 26, la ayuda de ese error) | `Pad:` / `Mando:` / `Controle:` botones en vivo, desde la columna siguiente al rótulo: A B S(elect) T (Start) U (arriba) D (abajo) L (izquierda) R (derecha) (o la ayuda del error) |
 
 **Mensajes y ayuda (filas 26 y 27).** Un **error** sale en la fila 26 y, a la vez, una línea de ayuda en la 27 (en
 lugar de la ayuda fija o del `Mando:`; mientras se ve, el mando en vivo no escribe en esa fila). Se queda hasta que el
@@ -96,36 +97,39 @@ de siempre. Un **aviso** (`Partida guardada`, `Disco FDS guardado`) no lleva ayu
 fotogramas), o antes si el cursor se mueve; después la fila 26 muestra la información del juego del cursor. Todo sube
 por la cola del VBlank (`filas_txt`, fila 22 = la 27 de la pantalla), sin apagar la pantalla.
 
-| Mensaje (fila 26) | Ayuda (fila 27) |
+| Mensaje (fila 26; inglés / español / portugués) | Ayuda (fila 27; inglés / español / portugués) |
 |---|---|
-| No es una ROM iNES | Solo archivos .nes o .fds |
-| Tamaño de ROM no admitido | PRG y CHR: 512 KiB como mucho |
-| Falta EDFC/MAPROUT.BIN | Copia EDFC del zip a la SD |
-| Mapper sin RBF: xx | Mapper aún no soportado |
-| No encuentro el RBF nnn | Copia EDFC/MAPS del zip |
-| RBF fragmentado en la SD | Bórralo y cópialo de nuevo |
-| Error de lectura xx | Revisa la SD y el contacto |
-| El FPGA no se configura | Apaga y enciende la consola |
-| Demasiadas carpetas | Hasta 8 carpetas anidadas |
-| Falta la carpeta EDFC/SAVE | Crea la carpeta EDFC/SAVE |
-| SD llena: no cabe la partida | Libera espacio en la SD |
-| Error al escribir la SD xx | ¿SD protegida o dañada? |
-| Partida vacía en EDFC/SAVE | Bórrala o cópiala de nuevo |
-| Sin guardar la anterior: xx | Revisa la SD y prueba otra vez |
-| Partida guardada | (aviso, 4 s) |
-| Partida no guardada: xx | Se reintentará más tarde |
-| Partida no encontrada | No había archivo para ella |
-| No encuentro el archivo | ¿Has cambiado la SD? |
-| Imagen FDS no válida | Usa una imagen .fds correcta |
-| Disco FDS con carga propia | Este disco aún no carga |
-| Falta EDFC/DISKSYS.ROM | Copia la BIOS del FDS ahí |
-| BIOS FDS de emulador | Usa un volcado de la consola |
-| BIOS FDS desconocida | Usa la BIOS FDS original |
-| Disco FDS guardado | (aviso, 4 s) |
-| La EEPROM no responde | Copia los RBF del zip |
-| EEPROM perdida al apagar | Pulsa RESET antes de apagar |
+| Not a valid ROM / No es una ROM válida / Não é uma ROM válida | Use .nes or .fds files / Usa archivos .nes o .fds / Use arquivos .nes ou .fds |
+| ROM too large / ROM demasiado grande / ROM grande demais | Max 512 KiB PRG and CHR / Máximo 512 KiB de PRG y CHR / Máx. 512 KiB de PRG e CHR |
+| Missing EDFC/MAPROUT.BIN / Falta EDFC/MAPROUT.BIN / Falta EDFC/MAPROUT.BIN | Copy EDFC from the zip / Copia EDFC desde el zip / Copie EDFC do zip |
+| Unsupported mapper: xx / Mapper no soportado: xx / Mapper não suportado: xx | This game can't run yet / Este juego aún no funciona / Este jogo ainda não roda |
+| Missing RBF nnn / Falta el RBF nnn / Falta o RBF nnn | Copy EDFC/MAPS from the zip / Copia EDFC/MAPS desde el zip / Copie EDFC/MAPS do zip |
+| RBF fragmented on the SD / RBF fragmentado en la SD / RBF fragmentado no SD | Delete it and copy it again / Bórralo y vuelve a copiarlo / Exclua e copie de novo |
+| SD read error: xx / Error al leer la SD: xx / Erro ao ler o SD: xx | Reinsert the SD card / Saca la SD y vuelve a ponerla / Reinsira o cartão SD |
+| FPGA failed to start / La FPGA no arranca / A FPGA não iniciou | Turn the console off and on / Apaga y enciende la consola / Desligue e ligue o console |
+| Too many subfolders / Demasiadas subcarpetas / Subpastas demais | Max 8 folder levels / Máximo 8 niveles de carpetas / Máximo 8 níveis de pastas |
+| Missing EDFC/SAVE folder / Falta la carpeta EDFC/SAVE / Falta a pasta EDFC/SAVE | Create it to keep saves / Créala para guardar partidas / Crie-a para salvar jogos |
+| SD full: game not saved / SD llena: no se guardó / SD cheio: jogo não salvo | Free up space on the SD / Libera espacio en la SD / Libere espaço no SD |
+| SD write error: xx / Error al escribir la SD: xx / Erro ao gravar no SD: xx | SD locked or damaged? / ¿SD protegida o dañada? / SD travado ou danificado? |
+| Empty save in EDFC/SAVE / Partida vacía en EDFC/SAVE / Save vazio em EDFC/SAVE | Delete it or copy it again / Bórrala o cópiala de nuevo / Exclua ou copie de novo |
+| Last save not stored: xx / No se guardó la anterior: xx / Save anterior falhou: xx | Check the SD and try again / Revisa la SD y prueba otra vez / Verifique o SD e tente de novo |
+| Game saved / Partida guardada / Jogo salvo | (aviso, 4 s) |
+| Game not saved: xx / Partida no guardada: xx / Jogo não salvo: xx | It will retry later / Se reintentará más tarde / Vai tentar de novo depois |
+| Save file not found / Partida no encontrada / Save não encontrado | Starting without a save / Se empieza sin partida / Começando sem save |
+| File not found / No encuentro el archivo / Arquivo não encontrado | Was the SD card changed? / ¿Has cambiado la SD? / O cartão SD foi trocado? |
+| Invalid FDS image / Imagen FDS no válida / Imagem FDS inválida | Use a proper .fds image / Usa una imagen .fds correcta / Use uma imagem .fds válida |
+| FDS: unsupported loader / FDS: cargador no soportado / FDS: carga não suportada | This disk can't load yet / Este disco aún no carga / Este disco ainda não carrega |
+| Missing EDFC/DISKSYS.ROM / Falta EDFC/DISKSYS.ROM / Falta EDFC/DISKSYS.ROM | Put the FDS BIOS there / Copia ahí la BIOS del FDS / Coloque a BIOS do FDS lá |
+| Emulator FDS BIOS / BIOS FDS de emulador / BIOS FDS de emulador | Use a real console dump / Usa un volcado de la consola / Use um dump do console real |
+| Unknown FDS BIOS / BIOS FDS desconocida / BIOS FDS desconhecida | Use the original FDS BIOS / Usa la BIOS FDS original / Use a BIOS FDS original |
+| FDS disk saved / Disco FDS guardado / Disco FDS salvo | (aviso, 4 s) |
+| EEPROM not responding / La EEPROM no responde / A EEPROM não responde | Copy EDFC/MAPS from the zip / Copia EDFC/MAPS desde el zip / Copie EDFC/MAPS do zip |
+| EEPROM lost at power-off / EEPROM perdida al apagar / EEPROM perdida ao desligar | Press RESET before power-off / Pulsa RESET antes de apagar / Aperte RESET antes de desligar |
+| Missing EDFC/LANG.BIN / Falta EDFC/LANG.BIN / Falta EDFC/LANG.BIN | Copy EDFC from the zip / Copia EDFC desde el zip / Copie EDFC do zip |
 
-`probar_os.py` comprueba que las 26 ayudas son exactamente estas y caben en 30 columnas.
+(`xx` = código en hexadecimal, `nnn` = número del RBF. El mensaje 27 es el de los idiomas.)
+
+`probar_os.py` comprueba que los textos de los tres idiomas (LANG.BIN y el inglés de OS.BIN) son exactamente los de `textos.json` y caben en sus columnas.
 
 La información de diagnóstico se enciende y se apaga en la pantalla de opciones (Select+Start, «Diagnóstico»; ver
 más abajo).
@@ -616,46 +620,100 @@ final, que encender con la marca la borra sin escribir.
 
 ## Opciones (`src/opciones.s`)
 
-En la lista, **Select+Start** abre la pantalla «Opciones» (filas 3-27; al salir, la lista vuelve igual que estaba,
-con el cursor en su sitio). Tiene seis opciones; **▲ ▼** eligen una (la elegida, en rojo; dan la vuelta) y **◀ ▶** la
-cambian:
+En la lista, **Select+Start** abre la pantalla de opciones (filas 3-27; al salir, la lista vuelve igual que estaba,
+con el cursor en su sitio). Tiene siete opciones; **▲ ▼** eligen una (la elegida, en rojo; dan la vuelta) y **◀ ▶** la
+cambian. Las etiquetas van en las filas 6, 8, 13, 16, 19, 23 y 24 y los valores y las notas, debajo, desde la columna 3:
 
-- **«Volumen del cartucho»:** de **−4 a +4** (mantenidos, se repiten; topes en −4 y +4), con una barra de 9; **0** es
-  el volumen calibrado de cada chip.
-- **«Diagnóstico»:** **Sí** o **No** (de fábrica, No; ▶ = Sí, ◀ = No). Con Sí, el menú enseña el arranque, los
-  contadores, la tarjeta y el mando en vivo (tabla de «La pantalla»).
-- **«Colores»:** **Clásico**, **Azul**, **Verde** o **Ámbar** (dan la vuelta). Se ve al momento (vista previa): al
-  cambiarlo se escriben en la paleta de la PPU sus tres colores (fondo, texto, elegido) justo tras la NMI; al arrancar
-  `paleta` sube el tema guardado. Tabla `temas` en `principal.s`: clásico `$0F $30 $16`, azul `$01 $30 $28`, verde
-  `$0F $2A $30`, ámbar `$0F $27 $30`.
-- **«Último juego al encender»:** **Sí** (de fábrica) o **No**. Con No, el arranque en frío abre la raíz con el cursor
-  arriba; al volver de un juego el cursor sigue sobre él, y el último juego se sigue guardando.
-- **«Controles»:** **A** o **▶** abren una página con los botones del menú (lista, Select+◀▶, Select+Start) y de los
-  juegos (RESET, el kit Lava, B+Select del FDS); **B**, **A** o **Start** vuelven a las opciones.
-- **«Acerca de»:** **A** o **▶** abren una página con la versión (de `version.inc`), el desarrollador, la licencia,
-  el repositorio y Ko-fi; se cierra igual que Controles.
+- **«Language / Idioma»** (igual en los tres idiomas): **English**, **Español** o **Português** (dan la vuelta; de
+  fábrica, English). Ver «Idiomas».
+- **«Expansion audio volume» / «Volumen expansión de audio» / «Volume do áudio extra»:** de **−4 a +4** (mantenidos,
+  se repiten; topes en −4 y +4), con una barra de 9; **0** es el volumen calibrado de cada chip.
+- **«Diagnostics» / «Diagnóstico»:** **Sí** o **No** (de fábrica, No; ▶ = Sí, ◀ = No). Con Sí, el menú enseña el
+  arranque, los contadores, la tarjeta y el mando en vivo (tabla de «La pantalla»).
+- **«Colors» / «Colores» / «Cores»:** **Classic**, **Blue**, **Green** o **Amber** (y sus nombres en español y portugués;
+  dan la vuelta). Se ve al momento (vista previa): al cambiarlo se escriben en la paleta de la PPU sus tres colores
+  (fondo, texto, elegido) justo tras la NMI; al arrancar `paleta` sube el tema guardado. Tabla `temas` en
+  `principal.s`: clásico `$0F $30 $16`, azul `$01 $30 $28`, verde `$0F $2A $30`, ámbar `$0F $27 $30`.
+- **«Remember last game» / «Recordar último juego»:** **Sí** (de fábrica) o **No**. Con No, el arranque en frío abre
+  la raíz con el cursor arriba; al volver de un juego el cursor sigue sobre él, y el último juego se sigue guardando.
+- **«Controls» / «Controles»:** **A** o **▶** abren una página con los botones del menú (lista, Select+◀▶,
+  Select+Start) y de los juegos (RESET, el kit Lava, B+Select del FDS); **B**, **A** o **Start** vuelven a las opciones.
+- **«About» / «Acerca de» / «Sobre»:** **A** o **▶** abren una página con la versión (de `version.inc`), el
+  desarrollador, la licencia, el repositorio y Ko-fi; se cierra igual que Controles.
 
 **B** o **Start** vuelven a la lista. No choca con el reset del kit Lava (Select y luego Select+A).
 
 **VBlank:** con la pantalla encendida solo se repinta lo que cambia (las etiquetas de la opción de antes y la nueva, o
-el valor que se toca, de ancho fijo), no la pantalla entera; las páginas enteras (entrar en las opciones, abrir y cerrar
-Controles o Acerca de) se pintan con la pantalla apagada.
+el valor que se toca, de ancho fijo), no la pantalla entera; las páginas enteras (entrar en las opciones, cambiar de
+idioma, abrir y cerrar Controles o Acerca de) se pintan con la pantalla apagada.
 
 - Se guarda al salir en el banco 8 (`$6120`: `N8OP`, paso del volumen 0-8, suma `$5A` + paso, **opciones** (bit 0 =
-  diagnóstico, bit 1 = 1 para no abrir el último juego, bits 2-3 = tema de colores) y suma de las opciones + `$A5`). `opc_cargar` (`principal.s`) lo lee en cada arranque, antes del modo
-  banco: sin firma o con la suma del volumen mal, el calibrado (4) y las opciones de fábrica (diagnóstico oculto, último juego
-  sí, colores clásicos); con un `N8OP` de antes de las opciones (la suma de las opciones no cuadra) el volumen sigue
-  valiendo y las opciones quedan de fábrica.
+  diagnóstico, bit 1 = 1 para no abrir el último juego, bits 2-3 = tema de colores, **bits 4-5 = idioma**: 0 inglés, 1
+  español, 2 portugués, el 3 no existe y vale inglés) y suma de las opciones + `$A5`). `opc_cargar` (`principal.s`) lo
+  lee en cada arranque, antes del modo banco: sin firma o con la suma del volumen mal, el calibrado (4) y las opciones
+  de fábrica (diagnóstico oculto, último juego sí, colores clásicos, **inglés**); con un `N8OP` de antes de las
+  opciones (la suma de las opciones no cuadra) el volumen sigue valiendo y las opciones quedan de fábrica.
 - El lanzador escribe el volumen en el **reg 137** del FPGA, tras los 132-136, en todos los juegos (también los FDS y
   los del modo banco). Solo cambia algo en los RBF con sonido (FDS, VRC6, VRC7, 5B, N163, MMC5) y solo se oye en la
   Famicom. El HDL y las ganancias de cada chip: [docs/sonido-volumen.md](../docs/sonido-volumen.md).
 - Si la tarjeta o la FAT fallan, la fila de la SD (`SD: error nn R1=xx`) sale aunque el diagnóstico esté oculto: si
   no, no se sabría por qué la lista está vacía.
 - **Dónde vive el código:** la pantalla no cabe en la ROM: va en el segmento FDSOVL, detrás del código del FDS, en el
-  banco 8 (`$7000`-`$7FFF`) (los textos, en la RODATA de la ROM); en la ROM solo quedan `opc_cargar`, el salto, `pintar_fijos` (las filas 3, 5 y 27 según
-  el diagnóstico) y la escritura del reg 137.
+  banco 8 (`$7000`-`$7FFF`) (las listas de textos y tablas, en la RODATA de la ROM); en la ROM solo quedan
+  `opc_cargar`, el salto, `pintar_fijos` (las filas 3, 5 y 27 según el diagnóstico) y la escritura del reg 137.
 
-Banco: `probar_os.py` prueba la pantalla con el volumen calibrado y la opción elegida en rojo, ▶ hasta +4 con tope, ◀
+## Idiomas (`src/idioma.s`, `herramientas/textos.py`, `textos.json`)
+
+El menú tiene tres idiomas: **inglés** (de fábrica), **español** y **portugués de Brasil**. Se elige en la primera
+opción de Select+Start y se guarda en `N8OP` (bits 4-5 de las opciones).
+
+- **Una sola fuente:** `os/textos.json` (id, sección, dónde sale, columnas máximas, sufijo que añade el código y el
+  texto en `en`, `es` y `pt`). `herramientas/textos.py` (lo llama el `Makefile`) comprueba que cada texto cabe y que
+  cada carácter existe en la fuente, y genera `build/textos_ids.inc` (las constantes `T_*`), `build/idioma_en.bin` y
+  `build/LANG.BIN`. Los textos que no se traducen (título, versión, nombre del autor, direcciones, `Mapper`, `RAM`,
+  `SD:`, `FAT16/32`, `R1=`) siguen en el código; el modo banco sigue en español (sus mensajes de error, no).
+- **Bloque de idioma:** una tabla de punteros (un desplazamiento de 16 bits desde el principio del bloque, 2 bytes por
+  texto) y las cadenas de 0 terminado con los códigos de la fuente. Es independiente de la dirección: el código pide un
+  texto con `ldx #T_RAIZ` y `txt_src` (o `txt_ptr`), que suman la dirección de la ranura. El mensaje *n* es `T_M0 + 2n` y
+  su ayuda `T_A0 + 2n` (los avisos 15 y 24 no tienen: salen vacíos).
+- **La ranura** es un hueco de `IDIOMA_TAM` bytes (2400 con los textos de hoy) en la imagen de `OS.BIN` (segmento
+  `IDIOMA`, detrás de la RODATA). El OS corre en la PRG-RAM, así que se puede reescribir. En `OS.BIN` lleva el bloque
+  **inglés**: la SD no hace falta para el inglés de fábrica.
+- **`EDFC/LANG.BIN`:** un sector de cabecera (`N8LG`, formato 1, 3 idiomas, huella de la lista de ids, tamaño del bloque,
+  sectores por bloque y la suma de 16 bits de cada bloque) y los tres bloques (inglés, español y portugués), cada uno
+  de `IDIOMA_SEC` sectores (5): 8192 bytes. El bloque *i* empieza en el sector 1 + *i* x `IDIOMA_SEC`.
+- **Carga (`idioma_cargar`):** abre `EDFC/LANG.BIN`, comprueba la cabecera (firma, formato, huella de ids y tamaño del
+  bloque: un `LANG.BIN` de otra versión del OS se rechaza), lee el bloque a la zona de trabajo (`TRABAJO`, `$D400`),
+  comprueba la suma y solo entonces lo copia a la ranura. `idioma_cargado` (zona de estado, a cero al encender) dice qué
+  hay en la ranura: 0, 1, 2 o `$FF` mientras se copia, así que un reset a mitad de la copia se arregla en el arranque
+  siguiente.
+- **Al arrancar** (`idioma_arranque`, con la FAT montada y antes de pintar nada traducible): si el idioma guardado no es
+  el de la ranura, lo carga. En un reset o al volver de un juego la ranura ya lo tiene y **no se lee la SD**. Si no se
+  puede (falta `LANG.BIN`, es de otra versión, la suma no cuadra o la SD falla) queda el idioma de la ranura (inglés al
+  encender), el idioma guardado pasa a ser ese y sale el mensaje 27 en la fila 26 (`Missing EDFC/LANG.BIN`) con su ayuda
+  (`Copy EDFC from the zip`); cualquier error de la partida pendiente tiene prioridad sobre él.
+- **Cambiar de idioma en las opciones:** ◀ ▶ (solo una pulsación nueva: mantenerlo no recarga) cargan el siguiente o el
+  anterior; **volver a inglés también lee `LANG.BIN`** (el bloque inglés está también ahí; así OS.BIN no necesita una
+  segunda copia del inglés, que no cabría). La pantalla de opciones se repinta entera, con la pantalla apagada. Si no
+  se puede cargar, el valor no cambia y las filas 25 y 26 dicen el mensaje 27 y su ayuda. La lectura de `LANG.BIN` usa
+  la zona de trabajo, que también guarda el índice del orden alfabético: al salir de las opciones tras haber cambiado de
+  idioma, `releer_lista` (`principal.s`) vuelve a recorrer la carpeta (en el idioma nuevo salen la cabecera «Root»/«Raíz»/
+  «Raiz» y «(empty folder)»/…), con el cursor donde estaba.
+- **Fuente:** `ã õ â ê ô ç à Â` ocupan los códigos `$96-$9D` (`os.inc`: `C_at` ... `C_AC`). Los nombres de archivo con
+  esas letras Latin-1 (`fat.s`: `latin1`) salen con ellas y se ordenan como la letra sin acento (`orden.s`).
+- **Presupuesto (con los textos de hoy):** ROM del OS (`$8000-$D3FF`): 449 bytes libres; FDSOVL (banco 8): 196 libres;
+  GRANDE: 262 libres; ranura: 2400 bytes (13 sin usar en el bloque más largo).
+
+**Pruebas** (`probar_os.py`): las imágenes de SD llevan `EDFC/LANG.BIN`; las pruebas antiguas corren en español (el
+idioma va en `N8OP` como el diagnóstico) con los textos de `textos.json`. Nuevas: inglés de fábrica (pantalla principal,
+opciones, Controles, Acerca de, un error con su ayuda, información de un juego y de un disco FDS) y lo mismo en español
+y portugués; cambiar a ES, PT, EN y de vuelta desde las opciones (repintado, N8OP +6 bits 4-5, que sobrevive a un reset
+sin releer `LANG.BIN` y la carpeta de 62 entradas sigue paginando bien); arranque en frío con ES/PT guardado; ranura
+sucia; sin `LANG.BIN`, de otra versión, de otro formato, con la suma mal o truncado: inglés y el mensaje 27; los
+glifos portugueses en la CHR; que el generador rechaza un texto largo y un carácter que no está en la fuente; y que
+todo cae dentro del VBlank.
+
+Banco: `probar_os.py` prueba la pantalla con el volumen calibrado, el idioma (la primera opción) en rojo, ▶ hasta +4 con tope, ◀
 mantenido hasta −4, B vuelve a la lista igual que estaba y guarda el paso con firma y suma, la SD solo se lee, el reg 137
 al lanzar, al encender con la RAM con pila, con la suma mal y con la RAM a cero; y el bloque «interfaz»: diagnóstico
 oculto de fábrica (y el error de la SD a la vista aun así), N8OP viejo o con la suma de las opciones mal, la opción

@@ -17,6 +17,7 @@ chr_completo() produce esos 256 tiles tal cual (las pruebas comparan con ellos l
   $93      flecha a la izquierda (ayuda: cambiar de página)
   $94      puntos suspensivos (nombre cortado)
   $95      bloque macizo (código del modo banco, que el PC lee en la captura)
+  $96-$9D  portugués: ã õ â ê ô ç à Â   (constantes en src/os.inc)
 Cada glifo: hasta 8 filas de 7 columnas ('#' = punto encendido); la columna 8 queda libre como separación. Las
 mayúsculas ocupan las filas 0-6; las minúsculas, las filas 2-6 con ascendentes desde la 0 y descendentes hasta la 7.
 """
@@ -27,6 +28,7 @@ CURSOR = '▶'                        # $92
 IZQUIERDA = '◀'                     # $93
 PUNTOS = '…'                        # $94
 BLOQUE = '█'                        # $95
+PORTUGUES = 'ãõâêôçàÂ'              # $96...
 
 G = {}
 
@@ -153,6 +155,17 @@ g('¿', "..##... ....... ..##... .##.... ##..... ##...## .#####.")
 g('¡', "..##... ....... ..##... ..##... ..##... ..##... ..##...")
 g('º', ".###... ##.##.. ##.##.. .###... ....... #####..")
 g('ª', ".###... ...##.. .####.. ##.##.. .####.. ....... #####..")
+# Portugués: tilde (como la ñ), circunflejo y grave sobre las minúsculas de 5 filas; ç con la cedilla en la fila 7
+CIRC = "..##... .##.##."
+GRAVE = ".##.... ..##..."
+g('ã', ".###.#. .#.###. " + ' '.join(MINUS['a']))
+g('õ', ".###.#. .#.###. " + ' '.join(MINUS['o']))
+g('â', CIRC + ' ' + ' '.join(MINUS['a']))
+g('ê', CIRC + ' ' + ' '.join(MINUS['e']))
+g('ô', CIRC + ' ' + ' '.join(MINUS['o']))
+g('ç', "....... ....... " + ' '.join(G['c'][2:7]) + " ..##...")
+g('à', GRAVE + ' ' + ' '.join(MINUS['a']))
+g('Â', "..###.. .##.##. " + MAYUS['A'])
 g(CURSOR, "##..... ####... ######. ####### ######. ####... ##.....")
 g(IZQUIERDA, ".....## ...#### .###### ####### .###### ...#### .....##")
 g(BLOQUE, "####### ####### ####### ####### ####### ####### ####### #######")
@@ -163,6 +176,8 @@ def codigo(car):
     """Código de tile de un carácter (el que usa el OS)."""
     if car in ESPANOL:
         return 0x80 + ESPANOL.index(car)
+    if car in PORTUGUES:
+        return 0x96 + PORTUGUES.index(car)
     if car == CURSOR:
         return 0x92
     if car == IZQUIERDA:

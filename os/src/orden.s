@@ -139,9 +139,9 @@ plegar: cmp     #'a'
         cmp     #'z' + 1
         bcs     @mayus
         and     #$DF                    ; a-z -> A-Z
-@mayus: cmp     #C_a                    ; $80-$8F: acentos (tabla)
+@mayus: cmp     #C_a                    ; $80-$8F y $96-$9D (portugués): acentos (tabla)
         bcc     @asc
-        cmp     #C_EXC + 1
+        cmp     #C_AC + 1
         bcs     @ya
         sty     op_y
         tay
@@ -592,7 +592,7 @@ orden_letra:
 
         .segment "RODATA"
 ; $80-$8F de la fuente (os.inc): á é í ó ú ñ ü Á É Í Ó Ú Ñ Ü ¿ ¡ (la ñ lleva la marca N + $80)
-sin_acento: .byte "AEIOU", 'N' + $80, "UAEIOU", 'N' + $80, "U", $8E, $8F
+sin_acento: .byte "AEIOU", 'N' + $80, "UAEIOU", 'N' + $80, "U", $8E, $8F, $90, $91, $92, $93, $94, $95, "AOAEOCAA"
 
         .segment "GRANDE"
 op_y:       .res 1

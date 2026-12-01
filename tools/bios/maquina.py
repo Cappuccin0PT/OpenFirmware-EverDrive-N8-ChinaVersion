@@ -286,8 +286,8 @@ class Maquina:
             return self.nt[a & 0x7FF]
         return self.pal[a & 0x1F]
 
-    # tiles $80-$92 de la fuente del OS propio (os/herramientas/fuente.py)
-    EXTRA = {0x80 + i: c for i, c in enumerate('áéíóúñüÁÉÍÓÚÑÜ¿¡ºª\u25b6\u25c0\u2026\u2588')}
+    # tiles $80-$9D de la fuente del OS propio (os/herramientas/fuente.py)
+    EXTRA = {0x80 + i: c for i, c in enumerate('áéíóúñüÁÉÍÓÚÑÜ¿¡ºª\u25b6\u25c0\u2026\u2588ãõâêôçàÂ')}
 
     def pantalla(self):
         """Nametable 0 como texto (la BIOS y el v13 usan tiles con código ASCII; el OS propio, además, $80-$92). Con ROJO,

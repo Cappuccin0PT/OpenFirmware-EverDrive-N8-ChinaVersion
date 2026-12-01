@@ -23,7 +23,7 @@
         .include "os.inc"
 
         .export banco
-        .import principal, ppu_dir, cadena, info_de_ent, dec16, fila_blanca, copia_src, mensajes_lo, mensajes_hi
+        .import principal, ppu_dir, cadena, info_de_ent, dec16, fila_blanca, copia_src, txt_src
         .importzp ptr, dst, src, botones, nmis, mando_on, w16
         .import dir_abrir_raiz, dir_buscar, dir_abrir, dir_siguiente, ent_clus
         .import arch_abrir, arch_leer, arch_avanzar, arch_tam, sector, lfn_val, ucs_a_fuente, lfn_lo
@@ -691,11 +691,9 @@ pantalla:
         jsr     pintar_codigo
         lda     bk_err                  ; el motivo del último fallo
         beq     @ayuda
+        asl                             ; el texto del mensaje n: 2 * n en la tabla del idioma (idioma.s)
         tax
-        lda     mensajes_lo-1,x
-        sta     src
-        lda     mensajes_hi-1,x
-        sta     src+1
+        jsr     txt_src
         jsr     texto_blanco
         ldy     #0
         jsr     copia_src

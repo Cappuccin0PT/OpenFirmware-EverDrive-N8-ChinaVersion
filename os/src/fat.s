@@ -1459,11 +1459,13 @@ crudo_hi:
         .byte   >(lfn_crudo + 26 * i)
         .endrepeat
 lfn_offs:   .byte   1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30
-; Latin-1 -> fuente: los caracteres españoles tienen su dibujo; otros acentos se quedan en la letra sin acento.
+; Latin-1 -> fuente: los caracteres españoles y portugueses tienen su dibujo; otros acentos se quedan en la letra sin acento.
 latin1:     .byte   $E1, $E9, $ED, $F3, $FA, $F1, $FC, $C1, $C9, $CD, $D3, $DA, $D1, $DC, $BF, $A1, $BA, $AA
-            .byte   $E0, $E2, $E4, $E5, $E8, $EA, $EB, $EC, $EE, $EF, $F2, $F4, $F6, $F9, $FB, $E7
-            .byte   $C0, $C2, $C4, $C5, $C8, $CA, $CB, $CC, $CE, $CF, $D2, $D4, $D6, $D9, $DB, $C7
+            .byte   $E3, $F5, $E2, $EA, $F4, $E7, $E0, $C2
+            .byte   $C0, $C3, $C4, $C5, $C8, $CA, $CB, $CC, $CE, $CF, $D2, $D4, $D5, $D6, $D9, $DB, $C7
+            .byte   $E4, $E5, $E8, $EB, $EC, $EE, $EF, $F2, $F6, $F9, $FB
 latin1_cod: .byte   C_a, C_e, C_i, C_o, C_u, C_n, C_ud, C_A, C_E, C_I, C_O, C_U, C_N, C_UD, C_INT, C_EXC, $90, $91
-            .byte   "aaaaeeeiiiooouuc"
-            .byte   "AAAAEEEIIIOOOUUC"
+            .byte   C_at, C_ot, C_ac, C_ec, C_oc, C_cc, C_ag, C_AC
+            .byte   "AAAAEEEIIIOOOOUUC"
+            .byte   "aaeeeiiiouu"
 LATIN1_N = * - latin1_cod

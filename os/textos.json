@@ -1,0 +1,1102 @@
+[
+ {
+  "id": "ayuda",
+  "seccion": "Pantalla principal",
+  "donde": "Fila 27: ayuda fija",
+  "max": 30,
+  "sufijo": "",
+  "en": "A open  B back  ◀ ▶ page",
+  "es": "A abrir  B atrás  ◀ ▶ página",
+  "pt": "A abrir  B voltar  ◀ ▶ página"
+ },
+ {
+  "id": "raiz",
+  "seccion": "Pantalla principal",
+  "donde": "Cabecera: carpeta raíz",
+  "max": 30,
+  "sufijo": "",
+  "en": "Root",
+  "es": "Raíz",
+  "pt": "Raiz"
+ },
+ {
+  "id": "vacia",
+  "seccion": "Pantalla principal",
+  "donde": "Lista: carpeta vacía",
+  "max": 30,
+  "sufijo": "",
+  "en": "(empty folder)",
+  "es": "(carpeta vacía)",
+  "pt": "(pasta vazia)"
+ },
+ {
+  "id": "pila",
+  "seccion": "Pantalla principal",
+  "donde": "Fila 26: el juego guarda partida («Mapper 4  256K+128K  …»)",
+  "max": 8,
+  "sufijo": "",
+  "en": "save",
+  "es": "guarda",
+  "pt": "salva"
+ },
+ {
+  "id": "fds",
+  "seccion": "Pantalla principal",
+  "donde": "Fila 26: disco FDS («… 2 caras»)",
+  "max": 12,
+  "sufijo": "",
+  "en": "FDS disk",
+  "es": "Disco FDS",
+  "pt": "Disco FDS"
+ },
+ {
+  "id": "caras",
+  "seccion": "Pantalla principal",
+  "donde": "Fila 26: «Disco FDS  2 …» (plural)",
+  "max": 7,
+  "sufijo": "",
+  "en": "sides",
+  "es": "caras",
+  "pt": "lados"
+ },
+ {
+  "id": "cara",
+  "seccion": "Pantalla principal",
+  "donde": "Fila 26: «Disco FDS  1 …» (singular)",
+  "max": 7,
+  "sufijo": "",
+  "en": "side",
+  "es": "cara",
+  "pt": "lado"
+ },
+ {
+  "id": "arr",
+  "seccion": "Diagnóstico (oculto de fábrica)",
+  "donde": "Fila 3: rótulo del arranque",
+  "max": 8,
+  "sufijo": "",
+  "en": "Boot:",
+  "es": "Inicio:",
+  "pt": "Início:"
+ },
+ {
+  "id": "frio",
+  "seccion": "Diagnóstico (oculto de fábrica)",
+  "donde": "Fila 3: encendido en frío",
+  "max": 15,
+  "sufijo": "",
+  "en": "power-on",
+  "es": "encendido",
+  "pt": "ligado"
+ },
+ {
+  "id": "reset",
+  "seccion": "Diagnóstico (oculto de fábrica)",
+  "donde": "Fila 3: tras RESET",
+  "max": 15,
+  "sufijo": "",
+  "en": "reset",
+  "es": "reset",
+  "pt": "reset"
+ },
+ {
+  "id": "vuelta",
+  "seccion": "Diagnóstico (oculto de fábrica)",
+  "donde": "Fila 3: al volver de un juego",
+  "max": 15,
+  "sufijo": "",
+  "en": "back from game",
+  "es": "vuelta de juego",
+  "pt": "volta do jogo"
+ },
+ {
+  "id": "cluster",
+  "seccion": "Diagnóstico (oculto de fábrica)",
+  "donde": "Fila 5: «SD: SDHC FAT32 … 40»",
+  "max": 8,
+  "sufijo": "",
+  "en": "cluster",
+  "es": "clúster",
+  "pt": "cluster"
+ },
+ {
+  "id": "error",
+  "seccion": "Diagnóstico (oculto de fábrica)",
+  "donde": "Fila 5: «SD: … 01 R1=82»",
+  "max": 6,
+  "sufijo": "",
+  "en": "error",
+  "es": "error",
+  "pt": "erro"
+ },
+ {
+  "id": "mando",
+  "seccion": "Diagnóstico (oculto de fábrica)",
+  "donde": "Fila 27: botones en vivo",
+  "max": 9,
+  "sufijo": "",
+  "en": "Pad:",
+  "es": "Mando:",
+  "pt": "Controle:"
+ },
+ {
+  "id": "m1",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 1",
+  "max": 28,
+  "sufijo": "",
+  "en": "Not a valid ROM",
+  "es": "No es una ROM válida",
+  "pt": "Não é uma ROM válida"
+ },
+ {
+  "id": "a1",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 1",
+  "max": 30,
+  "sufijo": "",
+  "en": "Use .nes or .fds files",
+  "es": "Usa archivos .nes o .fds",
+  "pt": "Use arquivos .nes ou .fds"
+ },
+ {
+  "id": "m2",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 2",
+  "max": 28,
+  "sufijo": "",
+  "en": "ROM too large",
+  "es": "ROM demasiado grande",
+  "pt": "ROM grande demais"
+ },
+ {
+  "id": "a2",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 2",
+  "max": 30,
+  "sufijo": "",
+  "en": "Max 512 KiB PRG and CHR",
+  "es": "Máximo 512 KiB de PRG y CHR",
+  "pt": "Máx. 512 KiB de PRG e CHR"
+ },
+ {
+  "id": "m3",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 3",
+  "max": 28,
+  "sufijo": "",
+  "en": "Missing EDFC/MAPROUT.BIN",
+  "es": "Falta EDFC/MAPROUT.BIN",
+  "pt": "Falta EDFC/MAPROUT.BIN"
+ },
+ {
+  "id": "a3",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 3",
+  "max": 30,
+  "sufijo": "",
+  "en": "Copy EDFC from the zip",
+  "es": "Copia EDFC desde el zip",
+  "pt": "Copie EDFC do zip"
+ },
+ {
+  "id": "m4",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 4 — el OS añade «xx» al final",
+  "max": 26,
+  "sufijo": "xx",
+  "en": "Unsupported mapper: ",
+  "es": "Mapper no soportado: ",
+  "pt": "Mapper não suportado: "
+ },
+ {
+  "id": "a4",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 4",
+  "max": 30,
+  "sufijo": "",
+  "en": "This game can't run yet",
+  "es": "Este juego aún no funciona",
+  "pt": "Este jogo ainda não roda"
+ },
+ {
+  "id": "m5",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 5 — el OS añade «nnn» al final",
+  "max": 25,
+  "sufijo": "nnn",
+  "en": "Missing RBF ",
+  "es": "Falta el RBF ",
+  "pt": "Falta o RBF "
+ },
+ {
+  "id": "a5",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 5",
+  "max": 30,
+  "sufijo": "",
+  "en": "Copy EDFC/MAPS from the zip",
+  "es": "Copia EDFC/MAPS desde el zip",
+  "pt": "Copie EDFC/MAPS do zip"
+ },
+ {
+  "id": "m6",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 6",
+  "max": 28,
+  "sufijo": "",
+  "en": "RBF fragmented on the SD",
+  "es": "RBF fragmentado en la SD",
+  "pt": "RBF fragmentado no SD"
+ },
+ {
+  "id": "a6",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 6",
+  "max": 30,
+  "sufijo": "",
+  "en": "Delete it and copy it again",
+  "es": "Bórralo y vuelve a copiarlo",
+  "pt": "Exclua e copie de novo"
+ },
+ {
+  "id": "m7",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 7 — el OS añade «xx» al final",
+  "max": 26,
+  "sufijo": "xx",
+  "en": "SD read error: ",
+  "es": "Error al leer la SD: ",
+  "pt": "Erro ao ler o SD: "
+ },
+ {
+  "id": "a7",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 7",
+  "max": 30,
+  "sufijo": "",
+  "en": "Reinsert the SD card",
+  "es": "Saca la SD y vuelve a ponerla",
+  "pt": "Reinsira o cartão SD"
+ },
+ {
+  "id": "m8",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 8",
+  "max": 28,
+  "sufijo": "",
+  "en": "FPGA failed to start",
+  "es": "La FPGA no arranca",
+  "pt": "A FPGA não iniciou"
+ },
+ {
+  "id": "a8",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 8",
+  "max": 30,
+  "sufijo": "",
+  "en": "Turn the console off and on",
+  "es": "Apaga y enciende la consola",
+  "pt": "Desligue e ligue o console"
+ },
+ {
+  "id": "m9",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 9",
+  "max": 28,
+  "sufijo": "",
+  "en": "Too many subfolders",
+  "es": "Demasiadas subcarpetas",
+  "pt": "Subpastas demais"
+ },
+ {
+  "id": "a9",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 9",
+  "max": 30,
+  "sufijo": "",
+  "en": "Max 8 folder levels",
+  "es": "Máximo 8 niveles de carpetas",
+  "pt": "Máximo 8 níveis de pastas"
+ },
+ {
+  "id": "m10",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 10",
+  "max": 28,
+  "sufijo": "",
+  "en": "Missing EDFC/SAVE folder",
+  "es": "Falta la carpeta EDFC/SAVE",
+  "pt": "Falta a pasta EDFC/SAVE"
+ },
+ {
+  "id": "a10",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 10",
+  "max": 30,
+  "sufijo": "",
+  "en": "Create it to keep saves",
+  "es": "Créala para guardar partidas",
+  "pt": "Crie-a para salvar jogos"
+ },
+ {
+  "id": "m11",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 11",
+  "max": 28,
+  "sufijo": "",
+  "en": "SD full: game not saved",
+  "es": "SD llena: no se guardó",
+  "pt": "SD cheio: jogo não salvo"
+ },
+ {
+  "id": "a11",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 11",
+  "max": 30,
+  "sufijo": "",
+  "en": "Free up space on the SD",
+  "es": "Libera espacio en la SD",
+  "pt": "Libere espaço no SD"
+ },
+ {
+  "id": "m12",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 12 — el OS añade «xx» al final",
+  "max": 26,
+  "sufijo": "xx",
+  "en": "SD write error: ",
+  "es": "Error al escribir la SD: ",
+  "pt": "Erro ao gravar no SD: "
+ },
+ {
+  "id": "a12",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 12",
+  "max": 30,
+  "sufijo": "",
+  "en": "SD locked or damaged?",
+  "es": "¿SD protegida o dañada?",
+  "pt": "SD travado ou danificado?"
+ },
+ {
+  "id": "m13",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 13",
+  "max": 28,
+  "sufijo": "",
+  "en": "Empty save in EDFC/SAVE",
+  "es": "Partida vacía en EDFC/SAVE",
+  "pt": "Save vazio em EDFC/SAVE"
+ },
+ {
+  "id": "a13",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 13",
+  "max": 30,
+  "sufijo": "",
+  "en": "Delete it or copy it again",
+  "es": "Bórrala o cópiala de nuevo",
+  "pt": "Exclua ou copie de novo"
+ },
+ {
+  "id": "m14",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 14 — el OS añade «xx» al final",
+  "max": 26,
+  "sufijo": "xx",
+  "en": "Last save not stored: ",
+  "es": "No se guardó la anterior: ",
+  "pt": "Save anterior falhou: "
+ },
+ {
+  "id": "a14",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 14",
+  "max": 30,
+  "sufijo": "",
+  "en": "Check the SD and try again",
+  "es": "Revisa la SD y prueba otra vez",
+  "pt": "Verifique o SD e tente de novo"
+ },
+ {
+  "id": "m15",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 15 (aviso, se borra solo)",
+  "max": 28,
+  "sufijo": "",
+  "en": "Game saved",
+  "es": "Partida guardada",
+  "pt": "Jogo salvo"
+ },
+ {
+  "id": "m16",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 16 — el OS añade «xx» al final",
+  "max": 26,
+  "sufijo": "xx",
+  "en": "Game not saved: ",
+  "es": "Partida no guardada: ",
+  "pt": "Jogo não salvo: "
+ },
+ {
+  "id": "a16",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 16",
+  "max": 30,
+  "sufijo": "",
+  "en": "It will retry later",
+  "es": "Se reintentará más tarde",
+  "pt": "Vai tentar de novo depois"
+ },
+ {
+  "id": "m17",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 17",
+  "max": 28,
+  "sufijo": "",
+  "en": "Save file not found",
+  "es": "Partida no encontrada",
+  "pt": "Save não encontrado"
+ },
+ {
+  "id": "a17",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 17",
+  "max": 30,
+  "sufijo": "",
+  "en": "Starting without a save",
+  "es": "Se empieza sin partida",
+  "pt": "Começando sem save"
+ },
+ {
+  "id": "m18",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 18",
+  "max": 28,
+  "sufijo": "",
+  "en": "File not found",
+  "es": "No encuentro el archivo",
+  "pt": "Arquivo não encontrado"
+ },
+ {
+  "id": "a18",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 18",
+  "max": 30,
+  "sufijo": "",
+  "en": "Was the SD card changed?",
+  "es": "¿Has cambiado la SD?",
+  "pt": "O cartão SD foi trocado?"
+ },
+ {
+  "id": "m19",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 19",
+  "max": 28,
+  "sufijo": "",
+  "en": "Invalid FDS image",
+  "es": "Imagen FDS no válida",
+  "pt": "Imagem FDS inválida"
+ },
+ {
+  "id": "a19",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 19",
+  "max": 30,
+  "sufijo": "",
+  "en": "Use a proper .fds image",
+  "es": "Usa una imagen .fds correcta",
+  "pt": "Use uma imagem .fds válida"
+ },
+ {
+  "id": "m20",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 20",
+  "max": 28,
+  "sufijo": "",
+  "en": "FDS: unsupported loader",
+  "es": "FDS: cargador no soportado",
+  "pt": "FDS: carga não suportada"
+ },
+ {
+  "id": "a20",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 20",
+  "max": 30,
+  "sufijo": "",
+  "en": "This disk can't load yet",
+  "es": "Este disco aún no carga",
+  "pt": "Este disco ainda não carrega"
+ },
+ {
+  "id": "m21",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 21",
+  "max": 28,
+  "sufijo": "",
+  "en": "Missing EDFC/DISKSYS.ROM",
+  "es": "Falta EDFC/DISKSYS.ROM",
+  "pt": "Falta EDFC/DISKSYS.ROM"
+ },
+ {
+  "id": "a21",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 21",
+  "max": 30,
+  "sufijo": "",
+  "en": "Put the FDS BIOS there",
+  "es": "Copia ahí la BIOS del FDS",
+  "pt": "Coloque a BIOS do FDS lá"
+ },
+ {
+  "id": "m22",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 22",
+  "max": 28,
+  "sufijo": "",
+  "en": "Emulator FDS BIOS",
+  "es": "BIOS FDS de emulador",
+  "pt": "BIOS FDS de emulador"
+ },
+ {
+  "id": "a22",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 22",
+  "max": 30,
+  "sufijo": "",
+  "en": "Use a real console dump",
+  "es": "Usa un volcado de la consola",
+  "pt": "Use um dump do console real"
+ },
+ {
+  "id": "m23",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 23",
+  "max": 28,
+  "sufijo": "",
+  "en": "Unknown FDS BIOS",
+  "es": "BIOS FDS desconocida",
+  "pt": "BIOS FDS desconhecida"
+ },
+ {
+  "id": "a23",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 23",
+  "max": 30,
+  "sufijo": "",
+  "en": "Use the original FDS BIOS",
+  "es": "Usa la BIOS FDS original",
+  "pt": "Use a BIOS FDS original"
+ },
+ {
+  "id": "m24",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 24 (aviso, se borra solo)",
+  "max": 28,
+  "sufijo": "",
+  "en": "FDS disk saved",
+  "es": "Disco FDS guardado",
+  "pt": "Disco FDS salvo"
+ },
+ {
+  "id": "m25",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 25",
+  "max": 28,
+  "sufijo": "",
+  "en": "EEPROM not responding",
+  "es": "La EEPROM no responde",
+  "pt": "A EEPROM não responde"
+ },
+ {
+  "id": "a25",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 25",
+  "max": 30,
+  "sufijo": "",
+  "en": "Copy EDFC/MAPS from the zip",
+  "es": "Copia EDFC/MAPS desde el zip",
+  "pt": "Copie EDFC/MAPS do zip"
+ },
+ {
+  "id": "m26",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 26",
+  "max": 28,
+  "sufijo": "",
+  "en": "EEPROM lost at power-off",
+  "es": "EEPROM perdida al apagar",
+  "pt": "EEPROM perdida ao desligar"
+ },
+ {
+  "id": "a26",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 26",
+  "max": 30,
+  "sufijo": "",
+  "en": "Press RESET before power-off",
+  "es": "Pulsa RESET antes de apagar",
+  "pt": "Aperte RESET antes de desligar"
+ },
+ {
+  "id": "a27",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Ayuda del mensaje 27",
+  "max": 30,
+  "sufijo": "",
+  "en": "Copy EDFC from the zip",
+  "es": "Copia EDFC desde el zip",
+  "pt": "Copie EDFC do zip"
+ },
+ {
+  "id": "m27",
+  "seccion": "Mensajes (fila 26) y su ayuda (fila 27)",
+  "donde": "Mensaje 27: no está EDFC/LANG.BIN (o no es de esta versión)",
+  "max": 28,
+  "sufijo": "",
+  "en": "Missing EDFC/LANG.BIN",
+  "es": "Falta EDFC/LANG.BIN",
+  "pt": "Falta EDFC/LANG.BIN"
+ },
+ {
+  "id": "o_tit",
+  "seccion": "Opciones",
+  "donde": "Título",
+  "max": 30,
+  "sufijo": "",
+  "en": "Options",
+  "es": "Opciones",
+  "pt": "Opções"
+ },
+ {
+  "id": "o_idi",
+  "seccion": "Opciones",
+  "donde": "Opción nueva: idioma (la misma en los tres)",
+  "max": 30,
+  "sufijo": "",
+  "en": "Language / Idioma",
+  "es": "Language / Idioma",
+  "pt": "Language / Idioma"
+ },
+ {
+  "id": "o_len",
+  "seccion": "Opciones",
+  "donde": "Idioma: valor 1 (el nombre de cada idioma, igual en los tres)",
+  "max": 10,
+  "sufijo": "",
+  "en": "English",
+  "es": "English",
+  "pt": "English"
+ },
+ {
+  "id": "o_les",
+  "seccion": "Opciones",
+  "donde": "Idioma: valor 2 (el nombre de cada idioma, igual en los tres)",
+  "max": 10,
+  "sufijo": "",
+  "en": "Español",
+  "es": "Español",
+  "pt": "Español"
+ },
+ {
+  "id": "o_lpt",
+  "seccion": "Opciones",
+  "donde": "Idioma: valor 3 (el nombre de cada idioma, igual en los tres)",
+  "max": 10,
+  "sufijo": "",
+  "en": "Português",
+  "es": "Português",
+  "pt": "Português"
+ },
+ {
+  "id": "o_vol",
+  "seccion": "Opciones",
+  "donde": "Opción: volumen del sonido de expansión",
+  "max": 30,
+  "sufijo": "",
+  "en": "Expansion audio volume",
+  "es": "Volumen expansión de audio",
+  "pt": "Volume do áudio extra"
+ },
+ {
+  "id": "o_vn1",
+  "seccion": "Opciones",
+  "donde": "Nota del volumen, línea 1",
+  "max": 28,
+  "sufijo": "",
+  "en": "0=default. Famicom/NES mod:",
+  "es": "0=normal. Famicom o NES mod:",
+  "pt": "0=padrão. Famicom/NES mod:"
+ },
+ {
+  "id": "o_vn2",
+  "seccion": "Opciones",
+  "donde": "Nota del volumen, línea 2",
+  "max": 28,
+  "sufijo": "",
+  "en": "FDS VRC6 VRC7 5B N163 MMC5",
+  "es": "FDS VRC6 VRC7 5B N163 MMC5",
+  "pt": "FDS VRC6 VRC7 5B N163 MMC5"
+ },
+ {
+  "id": "o_dia",
+  "seccion": "Opciones",
+  "donde": "Opción: diagnóstico",
+  "max": 30,
+  "sufijo": "",
+  "en": "Diagnostics",
+  "es": "Diagnóstico",
+  "pt": "Diagnóstico"
+ },
+ {
+  "id": "o_dn",
+  "seccion": "Opciones",
+  "donde": "Nota del diagnóstico",
+  "max": 28,
+  "sufijo": "",
+  "en": "Shows SD and controller info",
+  "es": "Muestra datos de SD y mando",
+  "pt": "Dados do SD e do controle"
+ },
+ {
+  "id": "o_col",
+  "seccion": "Opciones",
+  "donde": "Opción: colores",
+  "max": 30,
+  "sufijo": "",
+  "en": "Colors",
+  "es": "Colores",
+  "pt": "Cores"
+ },
+ {
+  "id": "o_t0",
+  "seccion": "Opciones",
+  "donde": "Tema 0",
+  "max": 10,
+  "sufijo": "",
+  "en": "Classic",
+  "es": "Clásico",
+  "pt": "Clássico"
+ },
+ {
+  "id": "o_t1",
+  "seccion": "Opciones",
+  "donde": "Tema 1",
+  "max": 10,
+  "sufijo": "",
+  "en": "Blue",
+  "es": "Azul",
+  "pt": "Azul"
+ },
+ {
+  "id": "o_t2",
+  "seccion": "Opciones",
+  "donde": "Tema 2",
+  "max": 10,
+  "sufijo": "",
+  "en": "Green",
+  "es": "Verde",
+  "pt": "Verde"
+ },
+ {
+  "id": "o_t3",
+  "seccion": "Opciones",
+  "donde": "Tema 3",
+  "max": 10,
+  "sufijo": "",
+  "en": "Amber",
+  "es": "Ámbar",
+  "pt": "Âmbar"
+ },
+ {
+  "id": "o_ult",
+  "seccion": "Opciones",
+  "donde": "Opción: último juego",
+  "max": 30,
+  "sufijo": "",
+  "en": "Remember last game",
+  "es": "Recordar último juego",
+  "pt": "Lembrar último jogo"
+ },
+ {
+  "id": "o_un",
+  "seccion": "Opciones",
+  "donde": "Nota del último juego",
+  "max": 28,
+  "sufijo": "",
+  "en": "Start on it at power-on",
+  "es": "Al encender, vuelve a él",
+  "pt": "Ao ligar, volta para ele"
+ },
+ {
+  "id": "o_si",
+  "seccion": "Opciones",
+  "donde": "Valor Sí",
+  "max": 4,
+  "sufijo": "",
+  "en": "Yes",
+  "es": "Sí",
+  "pt": "Sim"
+ },
+ {
+  "id": "o_no",
+  "seccion": "Opciones",
+  "donde": "Valor No",
+  "max": 4,
+  "sufijo": "",
+  "en": "No",
+  "es": "No",
+  "pt": "Não"
+ },
+ {
+  "id": "o_ctl",
+  "seccion": "Opciones",
+  "donde": "Opción: controles",
+  "max": 30,
+  "sufijo": "",
+  "en": "Controls",
+  "es": "Controles",
+  "pt": "Controles"
+ },
+ {
+  "id": "o_acd",
+  "seccion": "Opciones",
+  "donde": "Opción: acerca de",
+  "max": 30,
+  "sufijo": "",
+  "en": "About",
+  "es": "Acerca de",
+  "pt": "Sobre"
+ },
+ {
+  "id": "o_pag",
+  "seccion": "Opciones",
+  "donde": "Nota bajo Controles / Acerca de",
+  "max": 28,
+  "sufijo": "",
+  "en": "Press A to view",
+  "es": "Pulsa A para ver",
+  "pt": "Aperte A para ver"
+ },
+ {
+  "id": "o_a1",
+  "seccion": "Opciones",
+  "donde": "Ayuda fila 26",
+  "max": 30,
+  "sufijo": "",
+  "en": "Up/Down: choose option",
+  "es": "Arriba/abajo: elegir opción",
+  "pt": "Cima/baixo: escolher opção"
+ },
+ {
+  "id": "o_a2",
+  "seccion": "Opciones",
+  "donde": "Ayuda fila 27",
+  "max": 30,
+  "sufijo": "",
+  "en": "◀ ▶ change  B save and exit",
+  "es": "◀ ▶ cambia  B guardar y salir",
+  "pt": "◀ ▶ mudar  B salvar e sair"
+ },
+ {
+  "id": "c_l",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "In the list",
+  "es": "En la lista",
+  "pt": "Na lista"
+ },
+ {
+  "id": "c1",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "A / Start     open or play",
+  "es": "A / Start     abrir o jugar",
+  "pt": "A / Start     abrir ou jogar"
+ },
+ {
+  "id": "c2",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "B             go back",
+  "es": "B             volver atrás",
+  "pt": "B             voltar"
+ },
+ {
+  "id": "c3",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "Up/Down       move (hold)",
+  "es": "Arriba/abajo  mover (mantén)",
+  "pt": "Cima/baixo    mover (segure)"
+ },
+ {
+  "id": "c4",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "◀ ▶           change page",
+  "es": "◀ ▶           cambiar página",
+  "pt": "◀ ▶           mudar página"
+ },
+ {
+  "id": "c5",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "Select+◀ ▶    jump by letter",
+  "es": "Select+◀ ▶    saltar de letra",
+  "pt": "Select+◀ ▶    pular por letra"
+ },
+ {
+  "id": "c6",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "Select+Start  options",
+  "es": "Select+Start  opciones",
+  "pt": "Select+Start  opções"
+ },
+ {
+  "id": "c_j",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "In a game",
+  "es": "Durante el juego",
+  "pt": "No jogo"
+ },
+ {
+  "id": "c7",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "RESET         back to menu",
+  "es": "RESET         volver al menú",
+  "pt": "RESET         voltar ao menu"
+ },
+ {
+  "id": "c8",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "Lava kit: Select 2.5 s,",
+  "es": "Kit Lava: Select 2,5 s y",
+  "pt": "Kit Lava: Select 2,5 s e"
+ },
+ {
+  "id": "c9",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "then Select+A 5 s",
+  "es": "después Select+A 5 s",
+  "pt": "depois Select+A 5 s"
+ },
+ {
+  "id": "c10",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 29,
+  "sufijo": "",
+  "en": "FDS: B+Select flips the side",
+  "es": "FDS: B+Select cambia de cara",
+  "pt": "FDS: B+Select troca o lado"
+ },
+ {
+  "id": "c_v",
+  "seccion": "Página «Controles»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "A, B or Start: back",
+  "es": "A, B o Start: volver",
+  "pt": "A, B ou Start: voltar"
+ },
+ {
+  "id": "d_tit",
+  "seccion": "Página «Acerca de»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "About",
+  "es": "Acerca de",
+  "pt": "Sobre"
+ },
+ {
+  "id": "d1",
+  "seccion": "Página «Acerca de»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "Free firmware for the",
+  "es": "Firmware libre para el",
+  "pt": "Firmware livre para o"
+ },
+ {
+  "id": "d2",
+  "seccion": "Página «Acerca de»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "EverDrive N8 (Chinese clone)",
+  "es": "EverDrive N8 (clon chino)",
+  "pt": "EverDrive N8 (clone chinês)"
+ },
+ {
+  "id": "d3",
+  "seccion": "Página «Acerca de»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "Developer:",
+  "es": "Desarrollador:",
+  "pt": "Desenvolvedor:"
+ },
+ {
+  "id": "d4",
+  "seccion": "Página «Acerca de»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "License: GPL-3.0-or-later",
+  "es": "Licencia: GPL-3.0-or-later",
+  "pt": "Licença: GPL-3.0-or-later"
+ },
+ {
+  "id": "d5",
+  "seccion": "Página «Acerca de»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "Source code:",
+  "es": "Código fuente:",
+  "pt": "Código-fonte:"
+ },
+ {
+  "id": "d6",
+  "seccion": "Página «Acerca de»",
+  "donde": "Línea",
+  "max": 30,
+  "sufijo": "",
+  "en": "Support the project:",
+  "es": "Apoya el proyecto:",
+  "pt": "Apoie o projeto:"
+ }
+]

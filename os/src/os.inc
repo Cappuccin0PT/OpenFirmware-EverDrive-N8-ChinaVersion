@@ -48,6 +48,14 @@ C_CURSOR = $92                  ; cursor del menú
 C_IZQ = $93                     ; ◀
 C_PUNTOS = $94                  ; … (nombre cortado)
 C_BLOQUE = $95                  ; bloque macizo (código del modo banco)
+C_at = $96                      ; ã
+C_ot = $97                      ; õ
+C_ac = $98                      ; â
+C_ec = $99                      ; ê
+C_oc = $9A                      ; ô
+C_cc = $9B                      ; ç
+C_ag = $9C                      ; à
+C_AC = $9D                      ; Â
 
 ; motivos por los que no se puede lanzar un juego (lanzar.s)
 L_NOINES    = 1                 ; no empieza por "NES" $1A
@@ -79,4 +87,6 @@ M_DISCO     = 24                ; al arrancar: disco FDS guardado en la SD (fds_
 ; EEPROM serie del Bandai (eeprom.s)
 L_EEPROM    = 25                ; la ventana de la EEPROM no responde (RBF sin ella o lectura que no llega)
 M_EEPPERD   = 26                ; al arrancar: la consola se apagó sin RESET y la EEPROM de esa sesión se perdió
+; idiomas (idioma.s)
+L_SINLANG   = 27                ; no está EDFC/LANG.BIN (o no es de esta versión del OS, o no cuadra su suma)
 

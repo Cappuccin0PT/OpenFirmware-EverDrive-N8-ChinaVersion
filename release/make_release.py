@@ -3,6 +3,8 @@
 BIOS del cartucho lee de la tarjeta sale de este repositorio (nada de Krikzz).
 
   SD/EDFC/OS.BIN              el OS propio (os/build/OS.BIN)
+  SD/EDFC/LANG.BIN            los idiomas del OS (os/build/LANG.BIN): inglés, español y portugués de Brasil. Sin él el OS
+                              va en inglés (el inglés está dentro de OS.BIN) y avisa si el idioma guardado es otro
   SD/EDFC/MAPS/255.RBF        el RBF del modo OS (hdl/out/255.RBF), el que la BIOS carga al encender
   SD/EDFC/MAPS/100-106.RBF    los mappers (hdl/out)
   SD/EDFC/MAPS/254.RBF        el Famicom Disk System (hdl/out; la BIOS FDS la pone el usuario: EDFC/DISKSYS.ROM)
@@ -64,11 +66,16 @@ def main():
         (maps / f"{n}.RBF").write_bytes(src.read_bytes())
 
     os_bin = ROOT / "os/build/OS.BIN"
-    fuentes = list((ROOT / "os/src").iterdir()) + [ROOT / "os/n8os.cfg", ROOT / "os/Makefile",
-                                                    ROOT / "os/herramientas/fuente.py"]
-    if not os_bin.exists() or os_bin.stat().st_mtime < max(p.stat().st_mtime for p in fuentes):
+    lang_bin = ROOT / "os/build/LANG.BIN"
+    fuentes = list((ROOT / "os/src").iterdir()) + [ROOT / "os/n8os.cfg", ROOT / "os/Makefile", ROOT / "os/textos.json",
+                                                    ROOT / "os/herramientas/fuente.py", ROOT / "os/herramientas/textos.py"]
+    ultima = max(p.stat().st_mtime for p in fuentes)
+    if not os_bin.exists() or os_bin.stat().st_mtime < ultima:
         sys.exit(f"{os_bin} falta o es más antiguo que sus fuentes: make -C os")
+    if not lang_bin.exists() or lang_bin.stat().st_mtime < ultima:
+        sys.exit(f"{lang_bin} falta o es más antiguo que sus fuentes: make -C os")
     (stage / "SD/EDFC/OS.BIN").write_bytes(os_bin.read_bytes())
+    (stage / "SD/EDFC/LANG.BIN").write_bytes(lang_bin.read_bytes())    # EDFC/LANG.BIN: español y portugués (y el inglés)
 
     lista = subprocess.run([sys.executable, "-I", str(ROOT / "hdl/tools/gen_maprout.py"),
                             str(stage / "SD/EDFC/MAPROUT.BIN"), "--fds", "--lista"],

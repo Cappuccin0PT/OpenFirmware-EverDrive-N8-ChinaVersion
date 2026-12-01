@@ -17,13 +17,14 @@
 ;               (A = L_EEPROM) si no coincide o no está la firma $A5: no se lanza.
 ;   eep_volcar  (al guardar, con la marca de partida pendiente de EEPROM) ventana -> $6E00. Acarreo = 1 si no está
 ;               la firma: la FPGA se recargó (apagado) y la partida de esta sesión se perdió.
-;   eep_aviso   (al lanzar) «Pulsa RESET antes de apagar» en la fila de mensajes, 1,5 s con la pantalla encendida.
+;   eep_aviso   (al lanzar) «Pulsa RESET antes de apagar» (la ayuda del mensaje 26, en el idioma activo) en la fila de mensajes, 1,5 s con la pantalla encendida.
 
         .setcpu "6502"
         .include "os.inc"
+        .include "textos_ids.inc"
 
         .export eep_cargar, eep_volcar, eep_aviso
-        .import ppu_dir, cadena, espacio, sin_scroll
+        .import ppu_dir, cadena, espacio, sin_scroll, txt_ptr
         .importzp ptr
 
 EEP     = $5400
@@ -86,15 +87,19 @@ eep_aviso:
         lda     #>FILA_MSJ
         ldx     #<FILA_MSJ
         jsr     ppu_dir
-        lda     #<t_aviso
-        sta     ptr
-        lda     #>t_aviso
-        sta     ptr+1
+        ldx     #T_A0 + 2 * M_EEPPERD   ; la ayuda del mensaje 26 en el idioma de la ranura (idioma.s)
+        jsr     txt_ptr
         jsr     cadena
-        ldx     #ANCHO - (t_aviso_fin - t_aviso)
+        sty     ptr                     ; (ya no hace falta ptr) letras que ocupa
+        lda     #ANCHO
+        sec
+        sbc     ptr
+        beq     @sin_rell
+        tax
 @b:     jsr     espacio
         dex
         bne     @b
+@sin_rell:
         jsr     sin_scroll
         ldx     #90
 @v:     bit     PPUSTATUS
@@ -106,7 +111,3 @@ eep_aviso:
         lda     #0
         sta     PPUMASK
         rts
-
-t_aviso: .byte "Pulsa RESET antes de apagar"
-t_aviso_fin:
-        .byte 0

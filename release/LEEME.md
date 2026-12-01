@@ -58,6 +58,7 @@ cartridge; volume unchanged). **New in v0.6.6: the MMC5 voices (PCM channel) pla
 |---|---|
 | `SD/` | **ES** Lo que va en la raíz de la microSD: la carpeta `EDFC` completa. **EN** What goes in the root of the microSD card: the whole `EDFC` folder. |
 | `SD/EDFC/OS.BIN` | **ES** Nuestro OS (el menú). **EN** Our OS (the menu). |
+| `SD/EDFC/LANG.BIN` | **ES** Los idiomas del menú (inglés, español y portugués de Brasil). El menú sale en inglés de fábrica; se cambia en Select+Start, primera opción («Language / Idioma»). Sin este archivo el menú sigue en inglés y avisa. **EN** The menu languages (English, Spanish and Brazilian Portuguese). The menu starts in English; change it with Select+Start, first option ("Language / Idioma"). Without this file the menu stays in English and says so. |
 | `SD/EDFC/MAPS/255.RBF` | **ES** Nuestro RBF del modo OS: la BIOS lo carga al encender. **EN** Our OS-mode RBF: the BIOS loads it at power-on. |
 | `SD/EDFC/MAPS/100.RBF` … `106.RBF` | **ES** Los mappers (cada archivo lleva un grupo). **EN** The mappers (each file holds a group). |
 | `SD/EDFC/MAPS/254.RBF` | **ES** El Famicom Disk System (con tu BIOS FDS en `EDFC/DISKSYS.ROM`). **EN** The Famicom Disk System (with your FDS BIOS in `EDFC/DISKSYS.ROM`). |
