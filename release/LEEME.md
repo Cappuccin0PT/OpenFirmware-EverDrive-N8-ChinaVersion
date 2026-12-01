@@ -1,4 +1,4 @@
-# OpenFirmware-EverDrive-N8-ChinaVersion — compilación completa propia / complete own build {VERSION} (beta)
+# OpenFirmware-EverDrive-N8-ChinaVersion — compilación completa propia / complete own build {VERSION}
 
 > ☕ ¿Te resulta útil? Apoya el proyecto en **[Ko-fi](https://ko-fi.com/luiskaycardi)** / Find it useful? Support the
 > project on **[Ko-fi](https://ko-fi.com/luiskaycardi)**.
@@ -12,20 +12,18 @@ cartucho lee de la tarjeta sale de nuestro repositorio, **sin ningún archivo de
 - nuestros **mappers** (`EDFC/MAPS/100.RBF` … `106.RBF`, 194 mappers), el del **Famicom Disk System**
   (`EDFC/MAPS/254.RBF`) y su tabla (`EDFC/MAPROUT.BIN`).
 
-Del cartucho solo se usa su **BIOS** (en la memoria flash del propio cartucho), que no se toca. **Es una
-beta**: funciona en una NES real, pero todavía le faltan cosas (ver «Qué falta»). **Novedad de la v0.5.0: guarda
-las partidas con pila** (ver «Partidas»). **Novedad de la v0.5.1: menú ordenado** (alfabético, con la entrada
-elegida en rojo, la información del juego, saltos por letra y vuelta al último juego al encender) y **modo banco**
-para pruebas automáticas (ver «Uso»). **Novedad de la v0.6.0: Famicom Disk System** (discos `.fds`, con tu propia
-BIOS FDS; ver «Famicom Disk System»), carga rápida y cambio de cara automático. **Novedad de la v0.6.1: volumen del
-sonido de expansión** (FDS, VRC6, VRC7, 5B, N163, MMC5; se oye en la Famicom) en la pantalla de opciones,
-**Select + Start**. **Novedad de la v0.6.2: volumen calibrado en una Famicom** (cada chip suena frente al de la
-consola como en el emulador Mesen2) y arreglado el reset del kit Lava al salir de un disco FDS. **Novedad de la
-v0.6.3: partidas de los juegos con EEPROM** de Bandai (Dragon Ball Z, SD Gundam Gaiden, Datach…; ver «Partidas»). **Novedad de la v0.6.4: MMC5 corregido y verificado en una NES real**
-(los sprites de 8x16 ya no toman tiles del fondo; split vertical de Uchuu Keibitai SDF comprobado). **Novedad de la
-v0.6.5: el Namco 163 alterna sus canales como el chip real** (con muchos canales se oye su pitido agudo, como en el
-cartucho original; volumen sin cambios). **Novedad de la v0.6.6: las voces del MMC5 (canal PCM) suenan a su volumen**
-(antes casi el doble de fuertes que el DMC de la consola y saturaban; medido en una Famicom).
+Del cartucho solo se usa su **BIOS** (en la memoria flash del propio cartucho), que no se toca. **Es la primera
+versión estable.** Novedades de la v1.0.0:
+
+- **Menú en inglés, español y portugués de Brasil** (inglés de fábrica; se cambia en Select + Start → «Language /
+  Idioma» y se guarda). El español y el portugués van en el archivo nuevo `EDFC/LANG.BIN`.
+- **Pantalla nueva:** nombres de hasta 30 letras, 21 entradas por página, sin parpadeo; los datos de la tarjeta y del
+  mando solo salen si activas «Diagnóstico».
+- **Errores con ayuda:** cada error dice qué hacer en la línea de abajo, y los avisos se borran solos a los 4 s.
+- **Opciones nuevas:** colores del menú (Clásico, Azul, Verde, Ámbar), «Recordar último juego», «Controles» (resumen
+  de los botones) y «Acerca de». La opción elegida se marca en rojo con su valor.
+- **La versión sale en el título del menú** («OpenFirmware N8 v1.0.0»).
+- Los mappers (RBF) son los mismos de la v0.6.6. Historial completo: `CHANGELOG.md` del repositorio.
 
 **EN** — Free (GPL-3.0-or-later) firmware for the microSD card of the **EverDrive N8 China Version** (Chinese
 clone with an EP2C5 FPGA, NON-PRO version), **Famicom and NES** cartridges. It is a **complete own build**:
@@ -37,20 +35,18 @@ the factory**:
 - our **mappers** (`EDFC/MAPS/100.RBF` … `106.RBF`, 194 mappers), the **Famicom Disk System** one
   (`EDFC/MAPS/254.RBF`) and their table (`EDFC/MAPROUT.BIN`).
 
-Only the cartridge's **BIOS** (in the cartridge's own flash memory) is used, and it is left untouched. **This
-is a beta**: it works on a real NES, but things are still missing (see "What is missing"). **New in v0.5.0: it
-saves battery-backed games** (see "Saved games"). **New in v0.5.1: a sorted menu** (alphabetical, with the selected
-entry in red, game information, letter jumps and back to the last game at power-on) and a **test-bench mode** for
-automated tests (see "Usage"). **New in v0.6.0: Famicom Disk System** (`.fds` disks, with your own FDS BIOS; see
-"Famicom Disk System"), fast loading and automatic side switching. **New in v0.6.1: expansion audio volume**
-(FDS, VRC6, VRC7, 5B, N163, MMC5; heard on the Famicom) in the options screen, **Select + Start**. **New in v0.6.2:
-volume calibrated on a Famicom** (each chip sounds against the console's own sound as in the Mesen2 emulator) and a fix
-for the Lava kit reset when leaving an FDS disk. **New in v0.6.3: saves for games with an EEPROM** from Bandai (Dragon
-Ball Z, SD Gundam Gaiden, Datach…; see "Saved games"). **New in v0.6.4: MMC5 fixed and verified on a real NES** (8x16 sprites
-no longer take background tiles; Uchuu Keibitai SDF's vertical split checked). **New in v0.6.5: the Namco 163 cycles
-through its channels like the real chip** (with many channels you hear its high-pitched whine, as on the original
-cartridge; volume unchanged). **New in v0.6.6: the MMC5 voices (PCM channel) play at their proper volume**
-(before, almost twice as loud as the console's DMC and clipping; measured on a Famicom).
+Only the cartridge's **BIOS** (in the cartridge's own flash memory) is used, and it is left untouched. **This is the
+first stable version.** New in v1.0.0:
+
+- **Menu in English, Spanish and Brazilian Portuguese** (English by default; change it in Select + Start →
+  "Language / Idioma", and it is saved). Spanish and Portuguese are in the new `EDFC/LANG.BIN` file.
+- **New screen:** names up to 30 letters, 21 entries per page, no flicker; card and controller data only appear if
+  you turn on "Diagnostics".
+- **Errors with help:** each error says what to do on the line below, and notices clear by themselves after 4 s.
+- **New options:** menu colours (Classic, Blue, Green, Amber), "Remember last game", "Controls" (button summary) and
+  "About". The selected option is marked in red together with its value.
+- **The version is shown in the menu title** ("OpenFirmware N8 v1.0.0").
+- The mappers (RBF files) are the same as in v0.6.6. Full history: `CHANGELOG.md` in the repository.
 
 ## Qué contiene / Contents
 
@@ -175,7 +171,7 @@ NES, and FAT32 with 32 KB and 512 bytes and FAT16 in our emulator of the cartrid
    el menú muestra los nombres largos, con acentos.
 4. **No copies nada de la copia de seguridad** (ni el `OS.BIN`, ni los `.RBF`, ni `EDFC/SAVE` de fábrica).
 5. Expulsa la tarjeta de forma segura, ponla en el cartucho y enciende la consola. Debe salir el menú
-   **«OpenFirmware N8»** con la lista de la tarjeta.
+   **«OpenFirmware N8»** con la lista de la tarjeta, en inglés (el idioma se cambia con Select + Start).
 
 **EN**
 1. Unzip the file.
@@ -186,21 +182,19 @@ NES, and FAT32 with 32 KB and 512 bytes and FAT16 in our emulator of the cartrid
    shows long file names, with accents.
 4. **Do not copy anything from the backup** (not the factory `OS.BIN`, the `.RBF` files or `EDFC/SAVE`).
 5. Eject the card safely, put it in the cartridge and switch the console on. The **"OpenFirmware N8"** menu should
-   appear with the card's list.
+   appear with the card's list, in English (change the language with Select + Start).
 
-### Actualizar desde la v0.4.0, v0.5.0 o v0.5.1 / Updating from v0.4.0, v0.5.0 or v0.5.1
+### Actualizar desde una versión anterior / Updating from an earlier version
 
-**ES** — Copia encima de los de la tarjeta `SD/EDFC/OS.BIN`, `SD/EDFC/MAPROUT.BIN` y `SD/EDFC/MAPS/254.RBF` (este
-es nuevo). Los demás RBF también se recompilaron, pero no cambian en nada: puedes dejarlos. En una tarjeta con
-clúster de 32 KB el `OS.BIN` ocupa un solo clúster, así que sigue contiguo; si el menú dice «RBF fragmentado en la
-SD» al lanzar un `.fds`, formatea y copia `EDFC` la primera. La carpeta `EDFC/SAVE` no hace falta: el OS la crea la
-primera vez que lanzas un juego con pila.
+**ES** — Desde la **v0.6.0 o posterior**: copia encima `SD/EDFC/OS.BIN` y añade `SD/EDFC/LANG.BIN` (nuevo). Los RBF y
+el `MAPROUT.BIN` no cambian desde la v0.6.6 (desde la v0.6.0–v0.6.5, copia también `SD/EDFC/MAPS/` entera). El menú
+saldrá en inglés: cámbialo en Select + Start. Desde versiones más antiguas, o si el menú dice «RBF fragmentado en la
+SD», formatea y copia `EDFC` la primera. Tus partidas de `EDFC/SAVE` se conservan.
 
-**EN** — Copy `SD/EDFC/OS.BIN`, `SD/EDFC/MAPROUT.BIN` and `SD/EDFC/MAPS/254.RBF` (this one is new) over the ones
-on the card. The other RBF files were rebuilt too, but nothing changes in them: you can keep yours. On a card with
-32 KB clusters `OS.BIN` takes a single cluster, so it stays contiguous; if the menu says "RBF fragmentado en la SD"
-when launching an `.fds`, format and copy `EDFC` first. The `EDFC/SAVE` folder is not needed: the OS creates it the
-first time you launch a battery-backed game.
+**EN** — From **v0.6.0 or later**: copy `SD/EDFC/OS.BIN` over yours and add `SD/EDFC/LANG.BIN` (new). The RBF files and
+`MAPROUT.BIN` have not changed since v0.6.6 (from v0.6.0–v0.6.5, also copy the whole `SD/EDFC/MAPS/`). The menu will
+come up in English: change it in Select + Start. From older versions, or if the menu says "RBF fragmented on the SD",
+format and copy `EDFC` first. Your saves in `EDFC/SAVE` are kept.
 
 ### Si no arranca / If it does not boot
 
@@ -216,7 +210,7 @@ first time you launch a battery-backed game.
   missing. Check that `EDFC` is in the root, not inside another folder (for example `SD/EDFC`).
 - **Black or grey screen at power-on:** almost always a fragmented file. Format again and copy `EDFC` first,
   before the games.
-- **"RBF fragmentado en la SD"** when launching a game: the same, format and copy `EDFC` first.
+- **"RBF fragmented on the SD"** when launching a game: the same, format and copy `EDFC` first.
 
 ### Volver al firmware de fábrica / Going back to the factory firmware
 
@@ -231,23 +225,19 @@ with your factory SD card it works exactly as before.
 ## Uso / Usage
 
 **ES**
-- **Arriba/Abajo**: mover el cursor dentro de la página (la entrada seleccionada va en rojo).
-- **Izquierda/Derecha**: cambiar de página (16 entradas por página).
-- **Select + Izquierda/Derecha**: saltar a la letra anterior o siguiente (la lista va en orden alfabético).
-- **Select + Start**: pantalla de opciones. «Volumen del cartucho»: ◀▶ de −4 a +4 (0 = el volumen calibrado de cada
-  chip; unos 3 dB por paso); B o Start vuelven. Se guarda en la memoria con pila del cartucho y vale para todos los
-  juegos con sonido de expansión (solo se oye en la Famicom; en la NES el pin no está conectado).
-- Con el cursor quieto, abajo sale el mapper, los tamaños y si el juego tiene pila.
-- Al encender, el menú vuelve a la carpeta del último juego que lanzaste, con el cursor sobre él.
+- **Arriba/Abajo**: mover el cursor (mantenido, se repite). La entrada elegida va en rojo y abajo salen su mapper,
+  sus tamaños y si tiene pila.
+- **◀ / ▶**: cambiar de página (21 entradas por página). **Select + ◀ / ▶**: saltar a la letra anterior o siguiente.
+- **A o Start**: entrar en una carpeta o lanzar el juego. **B**: volver a la carpeta de arriba.
+- **Select + Start**: opciones. Arriba/abajo elige, ◀ ▶ cambia el valor, A (o ▶) abre «Controles» y «Acerca de», B
+  guarda y sale. Opciones: idioma, volumen del sonido de expansión (−4 a +4; 0 = calibrado; solo se oye en la Famicom
+  o en una NES modificada), diagnóstico, colores y «Recordar último juego» (al encender, vuelve a la carpeta del último
+  juego con el cursor sobre él). Se guardan en la memoria con pila del cartucho.
+- **RESET** de la consola dentro de un juego: vuelve al menú, con el cursor sobre el juego, y guarda la partida. Con
+  el kit Lava RGB: Select 2,5 s y después Select + A 5 s. Con Select pulsado el menú no lanza nada.
 - **Modo banco** (para pruebas automáticas con un PC, `tools/consola` del repositorio): si la tarjeta tiene
   `EDFC/BANCO.TXT` (una ruta por línea), el OS enseña una pantalla con una entrada de la lista en vez del menú; Start
   la lanza, ◀▶ cambian de entrada y B vuelve al menú. Sin ese archivo, nada cambia.
-- **A o Start**: entrar en una carpeta o lanzar el juego.
-- **B**: volver a la carpeta de arriba.
-- **RESET** de la consola dentro de un juego: vuelve al menú, a la carpeta del juego y con el cursor sobre él.
-  Con el kit Lava RGB, mantener Select y luego Select+A unos segundos hace lo mismo.
-- La pantalla también muestra datos del arranque, de la tarjeta y del mando: es una beta y nos ayudan a
-  diagnosticar.
 
 ### Partidas
 
@@ -268,31 +258,28 @@ with your factory SD card it works exactly as before.
   dentro del juego, se pierde lo de esa sesión y al encender sale «EEPROM perdida al apagar».
 
 **EN**
-- **Up/Down**: move the cursor within the page (the selected entry is shown in red).
-- **Left/Right**: change page (16 entries per page).
-- **Select + Left/Right**: jump to the previous or next letter (the list is in alphabetical order).
-- **Select + Start**: options screen. «Volumen del cartucho» (cartridge volume): ◀▶ from −4 to +4 (0 = each chip's
-  calibrated volume; about 3 dB per step); B or Start go back. It is kept in the cartridge's battery-backed memory
-  and applies to every game with expansion audio (only heard on the Famicom; on the NES the pin is not connected).
-- With the cursor still, the bottom line shows the mapper, the sizes and whether the game has a battery.
-- At power-on, the menu goes back to the folder of the last game you launched, with the cursor on it.
+- **Up/Down**: move the cursor (hold to repeat). The selected entry is red and the bottom line shows its mapper, sizes
+  and whether it has a battery.
+- **◀ / ▶**: change page (21 entries per page). **Select + ◀ / ▶**: jump to the previous or next letter.
+- **A or Start**: enter a folder or launch the game. **B**: go back to the folder above.
+- **Select + Start**: options. Up/down chooses, ◀ ▶ changes the value, A (or ▶) opens "Controls" and "About", B saves
+  and leaves. Options: language, expansion audio volume (−4 to +4; 0 = calibrated; only heard on a Famicom or a modded
+  NES), diagnostics, colours and "Remember last game" (at power-on, back to the last game's folder with the cursor on
+  it). They are kept in the cartridge's battery-backed memory.
+- Console **RESET** inside a game: back to the menu, with the cursor on the game, and the save is written. With the
+  Lava RGB kit: Select for 2.5 s, then Select + A for 5 s. While Select is held the menu launches nothing.
 - **Test-bench mode** (for automated tests with a PC, the repository's `tools/consola`): if the card has
   `EDFC/BANCO.TXT` (one path per line), the OS shows a screen with one entry of the list instead of the menu; Start
   launches it, ◀▶ change entry and B goes back to the menu. Without that file, nothing changes.
-- **A or Start**: enter a folder or launch the game.
-- **B**: go back to the folder above.
-- Console **RESET** inside a game: returns to the menu, to the game's folder and with the cursor on it. With the
-  Lava RGB kit, holding Select and then Select+A for a few seconds does the same.
-- The screen also shows boot, card and controller data: this is a beta and they help us diagnose problems.
 
 ### Saved games
 
 - Battery-backed games (Zelda, Final Fantasy, Kirby…) save to `EDFC/SAVE/<ROM name>.srm`. The file is created
   automatically the first time (8 KB, 32 KB with MMC5, or whatever an NES 2.0 header declares).
 - It is loaded when the game starts and **written to the SD card when you go back to the menu with RESET** (or with
-  the Lava kit). "Partida guardada" appears at the bottom.
+  the Lava kit). "Game saved" appears at the bottom.
 - **Also if you switch off inside the game:** the cartridge RAM is battery-backed (tested with 30 minutes off) and
-  the save is written to the SD card the next time you switch on ("Partida guardada" at boot).
+  the save is written to the SD card the next time you switch on ("Game saved" at boot).
 - It is the same format as emulator `.sav` files (Mesen, FCEUX…): you can copy saves between the PC and the
   cartridge by changing the extension. The factory OS's saves are not read.
 - File dates are fixed (1-1-2026): the cartridge has no clock.
@@ -301,8 +288,7 @@ with your factory SD card it works exactly as before.
   SD Gundam Gaiden 2/3, Rokudenashi Blues; mapper 157: the Datach games). Their `.srm` is 128, 256 or 384 bytes
   (Battle Rush: 256 of the base unit and 128 of the cartridge), the same as Mesen2's `.eeprom128`/`.eeprom256`.
   **That EEPROM lives inside the FPGA and has no battery: always leave with RESET before switching off** (the menu
-  reminds you when you launch them). If you switch off inside the game, that session is lost and "EEPROM perdida al
-  apagar" appears at power-on.
+  reminds you when you launch them). If you switch off inside the game, that session is lost and "EEPROM lost at power-off" appears at power-on.
 
 ## Famicom Disk System
 
@@ -319,8 +305,7 @@ with your factory SD card it works exactly as before.
   NES funciona en los juegos que leen el mando con la BIOS (todos esos discos menos dos); en la Famicom, en todos.
 - **Lo que el juego escribe en el disco** (partidas de Zelda, Metroid…) **se guarda en el `.fds` de la SD al volver al
   menú con RESET** («Disco FDS guardado»). **Si apagas sin RESET, se pierde**: la memoria del disco no tiene pila.
-- **17 discos no cargan** (casi todos herramientas de copia, que leen el disco sin la BIOS): el menú dice «Disco FDS
-  con carga propia».
+- **17 discos no cargan** (casi todos herramientas de copia, que leen el disco sin la BIOS): el menú dice «FDS: cargador no soportado».
 - El sonido del FDS solo se oye en la Famicom.
 
 **EN**
@@ -335,10 +320,9 @@ with your factory SD card it works exactly as before.
   the automatic switch cannot tell which one the game wants: hold **B + Select** for ~1 s to flip the disk. On the
   NES it works in games that read the controller through the BIOS (all those disks but two); on the Famicom, in all.
 - **What the game writes to the disk** (Zelda, Metroid saves…) **is saved to the `.fds` on the SD card when you go
-  back to the menu with RESET** ("Disco FDS guardado"). **If you switch off without RESET, it is lost**: the disk
+  back to the menu with RESET** ("FDS disk saved"). **If you switch off without RESET, it is lost**: the disk
   memory has no battery.
-- **17 disks do not load** (almost all copy tools, which read the disk without the BIOS): the menu says "Disco FDS
-  con carga propia".
+- **17 disks do not load** (almost all copy tools, which read the disk without the BIOS): the menu says "FDS: unsupported loader".
 - The FDS sound is only heard on the Famicom.
 
 ## Qué falta / What is missing

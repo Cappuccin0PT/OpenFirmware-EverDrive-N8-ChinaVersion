@@ -20,15 +20,17 @@ here: **our own OS** (menu in English, Spanish and Portuguese, battery saves, Fa
 **195 mappers** in Verilog. Clean-room implementation, validated against the Mesen2 emulator with synthetic-ROM
 fuzzing, simulation testbenches and real games on the console.
 
-> 🔊 **ES — Última versión: v0.6.6-beta (26-11-2026), voces del MMC5 a su volumen.** El canal PCM del MMC5 sonaba
-> casi el doble de fuerte que el DMC de la consola y saturaba; ahora suena como él (medido en una Famicom). Descárgala
-> en [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases). Las novedades de
-> todas las versiones están en [CHANGELOG.md](CHANGELOG.md).
+> 🎉 **ES — Última versión: v1.0.0 (30-11-2026), la primera estable.** Menú nuevo en **inglés, español y portugués
+> de Brasil**, errores con una línea de ayuda, opciones de colores, «Recordar último juego», «Controles» y «Acerca de»,
+> y la versión en el título del menú. Descárgala en
+> [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases); las novedades de todas
+> las versiones están en [CHANGELOG.md](CHANGELOG.md).
 >
-> 🔊 **EN — Latest version: v0.6.6-beta (26 Nov 2026), MMC5 voices at their proper volume.** The MMC5 PCM channel
-> sounded almost twice as loud as the console's DMC and clipped; now it sounds like it (measured on a Famicom).
-> Download it from [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases). What
-> is new in every version is in [CHANGELOG.md](CHANGELOG.md).
+> 🎉 **EN — Latest version: v1.0.0 (30 Nov 2026), the first stable one.** New menu in **English, Spanish and
+> Brazilian Portuguese**, errors with a help line, colour options, "Remember last game", "Controls" and "About", and
+> the version in the menu title. Download it from
+> [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases); what is new in every
+> version is in [CHANGELOG.md](CHANGELOG.md).
 
 > **ES** — Proyecto independiente: no está afiliado a Krikzz ni a EverDrive, ni respaldado por ellos.
 > «EverDrive» es una marca de su autor. Este README está en español e inglés; el resto de la
@@ -344,8 +346,7 @@ here**: you have to provide your own dump.
 | **Lava RGB kit** (controller reset) | Hold **Select for 2.5 s**, then **Select + A for 5 s**: same as RESET |
 | **B + Select** ~1 s (FDS disks) | Flip the disk by hand, for the few disks with the same ID on both sides (normally sides switch automatically) |
 
-- **Switching off:** battery saves are also kept if you switch off inside the game ("Partida guardada" / save
-  written at the next power-on). What the game writes to an **FDS disk** and to the **EEPROM** of the Bandai games
+- **Switching off:** battery saves are also kept if you switch off inside the game (written at the next power-on: "Game saved"). What the game writes to an **FDS disk** and to the **EEPROM** of the Bandai games
   (Dragon Ball Z, SD Gundam Gaiden, Datach…) **is only saved when you go back with RESET**: always leave with RESET
   before switching off.
 - **Nothing is launched while Select is held**, so the Lava kit reset never opens a game by mistake. Select + B does
@@ -378,12 +379,6 @@ here**: you have to provide your own dump.
 | **Controls** | | Button summary |
 | **About** | | Version, developer, licence and links |
 
-> **ES** — El idioma, los colores, «Recordar último juego», «Controles» y «Acerca de» llegan en la próxima versión; la
-> v0.6.6-beta tiene el volumen y el diagnóstico, con el menú en español.
->
-> **EN** — Language, colours, "Remember last game", "Controls" and "About" arrive in the next version; v0.6.6-beta has
-> the volume and diagnostics, with the menu in Spanish.
-
 ## Estado / Status
 
 **ES**
@@ -411,7 +406,7 @@ here**: you have to provide your own dump.
   fábrica cambia el 219 por 0 y el 220 por 4; hasta noviembre de 2026 el RTL deshacía ese cambio, y ya no.
   Con el OS de fábrica, el 219 (Toy Story) vuelve a no funcionar; con el OS propio sí debería, aunque no se ha
   probado en la consola.
-- **OS propio** (`os/`): primera versión funcional, probada en la NES real. Ver
+- **OS propio** (`os/`): estable desde la v1.0.0, probado en una NES y una Famicom reales. Ver
   [OS propio](#os-propio--own-os).
 
 **EN**
@@ -439,7 +434,7 @@ here**: you have to provide your own dump.
   v13 turns 219 into 0 and 220 into 4; until November 2026 the RTL undid that change, and it no longer does.
   With the factory OS, mapper 219 (Toy Story) fails again; with our own OS it should work, although it has
   not been tested on the console.
-- **Own OS** (`os/`): first working version, tested on a real NES. See [Own OS](#os-propio--own-os).
+- **Own OS** (`os/`): stable since v1.0.0, tested on a real NES and a real Famicom. See [Own OS](#os-propio--own-os).
 
 
 ## OS propio / Own OS

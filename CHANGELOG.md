@@ -6,6 +6,20 @@
 **EN** — What is new in each published version, newest first. Downloads are on
 [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
+🎉 **ES — Novedad (30-11-2026): v1.0.0, la primera versión estable.** Menú en **inglés, español y portugués de
+Brasil** (inglés de fábrica; Select+Start → «Language / Idioma»; el español y el portugués van en `EDFC/LANG.BIN`).
+Pantalla nueva sin parpadeo, con nombres de 30 letras y 21 entradas por página; el diagnóstico solo sale si se activa.
+Los errores llevan una línea de ayuda y los avisos se borran a los 4 s. Opciones nuevas: colores, «Recordar último
+juego», «Controles» y «Acerca de», con la opción elegida en rojo junto a su valor. La versión del título sale de git.
+Los RBF no cambian desde la v0.6.6.
+
+🎉 **EN — News (30 Nov 2026): v1.0.0, the first stable version.** Menu in **English, Spanish and Brazilian
+Portuguese** (English by default; Select+Start → "Language / Idioma"; Spanish and Portuguese are in `EDFC/LANG.BIN`).
+New flicker-free screen with 30-letter names and 21 entries per page; diagnostics only show when turned on. Errors
+come with a help line and notices clear after 4 s. New options: colours, "Remember last game", "Controls" and
+"About", with the selected option in red together with its value. The title version comes from git. The RBF files
+have not changed since v0.6.6.
+
 🔊 **ES — Novedad (26-11-2026): v0.6.6-beta, voces del MMC5 a su volumen.** El canal PCM del MMC5 (las voces de
 Shin 4 Nin Uchi Mahjong al cantar jugadas) sonaba casi el doble de fuerte que el DMC de la consola con la misma
 entrada y saturaba; ahora suena como él, que es lo que describe NESdev (medido en una Famicom con una ROM de
