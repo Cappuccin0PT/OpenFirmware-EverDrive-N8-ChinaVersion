@@ -175,7 +175,7 @@ NES, and FAT32 with 32 KB and 512 bytes and FAT16 in our emulator of the cartrid
    el menú muestra los nombres largos, con acentos.
 4. **No copies nada de la copia de seguridad** (ni el `OS.BIN`, ni los `.RBF`, ni `EDFC/SAVE` de fábrica).
 5. Expulsa la tarjeta de forma segura, ponla en el cartucho y enciende la consola. Debe salir el menú
-   **«OS propio N8»** con la lista de la tarjeta.
+   **«OpenFirmware N8»** con la lista de la tarjeta.
 
 **EN**
 1. Unzip the file.
@@ -185,7 +185,7 @@ NES, and FAT32 with 32 KB and 512 bytes and FAT16 in our emulator of the cartrid
 3. **Then** copy your games (`.nes`), in the root or in any folders you like, with their usual names: the menu
    shows long file names, with accents.
 4. **Do not copy anything from the backup** (not the factory `OS.BIN`, the `.RBF` files or `EDFC/SAVE`).
-5. Eject the card safely, put it in the cartridge and switch the console on. The **"OS propio N8"** menu should
+5. Eject the card safely, put it in the cartridge and switch the console on. The **"OpenFirmware N8"** menu should
    appear with the card's list.
 
 ### Actualizar desde la v0.4.0, v0.5.0 o v0.5.1 / Updating from v0.4.0, v0.5.0 or v0.5.1
