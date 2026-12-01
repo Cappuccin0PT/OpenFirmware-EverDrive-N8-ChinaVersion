@@ -49,10 +49,12 @@ OPC      = $6120
 OPCIONES = 7                    ; idioma, volumen, diagnóstico, colores, último juego, controles, acerca de
 FILA_ENC = NT + 4 * 32 + 1      ; el título (la cabecera de la lista)
 FILA_IDI = NT + 7 * 32 + 3      ; el idioma
-FILA_VOL = NT + 9 * 32 + 3      ; el paso del volumen
-FILA_DV  = NT + 14 * 32 + 3     ; el diagnóstico: Sí / No
-FILA_COL = NT + 17 * 32 + 3     ; el tema de colores
-FILA_UL  = NT + 20 * 32 + 3     ; el último juego: Sí / No
+FILA_VOL = NT + 10 * 32 + 3     ; el paso del volumen
+FILA_DV  = NT + 13 * 32 + 3     ; el diagnóstico: Sí / No
+FILA_COL = NT + 16 * 32 + 3     ; el tema de colores
+FILA_UL  = NT + 19 * 32 + 3     ; el último juego: Sí / No
+FILA_D1  = NT + 24 * 32 + 3     ; la descripción de la opción elegida, línea 1
+FILA_D2  = NT + 25 * 32 + 3     ; y línea 2
 
 .macro en dir
         lda     #>(dir)
@@ -76,7 +78,7 @@ opc_lp:     .res 2              ; lista de registros que pinta opc_regs
 opc_sel:    .res 1              ; opción elegida: 0 = idioma, 1 = volumen, 2 = diagnóstico, 3 = colores, 4 = último juego,
                                 ; 5 = controles, 6 = acerca de
 opc_ant:    .res 1              ; la elegida antes de este fotograma
-opc_msk:    .res 1              ; XOR de las etiquetas que se escriben ($80 = rojo)
+opc_msk:    .res 1              ; XOR de los textos que se escriben ($80 = rojo)
 opc_i:      .res 1
 opc_y:      .res 1
 opc_w:      .res 1              ; ancho al que rellena `rellena`
@@ -106,13 +108,11 @@ opc_pantalla:
 @e:     stx     opc_i
         jsr     opc_etq
         ldx     opc_i
+        jsr     opc_val
+        ldx     opc_i
         dex
         bpl     @e
-        jsr     opc_idi
-        jsr     opc_valor
-        jsr     opc_diag
-        jsr     opc_color
-        jsr     opc_ult
+        jsr     opc_desc
         lda     opc_fallo
         beq     :+
         jsr     opc_aviso
@@ -152,13 +152,10 @@ opc_pantalla:
         bpl     @b
         ldx     #OPCIONES - 1
 @b:     stx     opc_sel
-:       lda     opc_sel                 ; la elección ha cambiado: se repintan solo las dos etiquetas
+:       lda     opc_sel                 ; la elección ha cambiado: se repintan lo de la de antes y la nueva
         cmp     opc_ant
         beq     :+
-        ldx     opc_ant
-        jsr     opc_etq
-        ldx     opc_sel
-        jsr     opc_etq
+        jsr     opc_mueve
 :       lda     nuevos
         and     #%00000011              ; ◀ o ▶: cambia el valor de la opción elegida y se repinta solo ese
         beq     @sin
@@ -170,7 +167,8 @@ opc_pantalla:
         jsr     opc_idioma
         jmp     @dibuja
 @otra:  jsr     opc_cambia
-        jsr     opc_valor_sel
+        ldx     opc_sel
+        jsr     opc_val
 @sin:   lda     nuevos
         beq     @bucle
         jsr     sin_scroll              ; (algo se ha escrito en la PPU)
@@ -214,9 +212,7 @@ opc_pantalla:
 
 ; Una pulsación nueva (sin repetir) cada fotograma: espera la NMI y deja en `nuevos` lo que se ha pulsado desde antes.
 espera_pad:
-        lda     nmis
-@vb:    cmp     nmis
-        beq     @vb
+        jsr     espera_nmi
         lda     antes
         eor     #$FF
         and     botones
@@ -224,6 +220,65 @@ espera_pad:
         lda     botones
         sta     antes
         rts
+
+espera_nmi:
+        lda     nmis
+@vb:    cmp     nmis
+        beq     @vb
+        rts
+
+; Cierra lo escrito en este VBlank (el scroll otra vez a cero) y espera al siguiente.
+fin_paso:
+        jsr     sin_scroll
+        jmp     espera_nmi
+
+; Cambio de opción elegida (ya estamos justo tras la NMI): no cabe todo en un VBlank, así que se reparte en cuatro
+; fotogramas: lo de la opción de antes (en blanco), lo de la nueva (en rojo) y las dos líneas de su descripción.
+opc_mueve:
+        ldx     opc_ant
+        jsr     opc_etq
+        ldx     opc_ant
+        jsr     opc_val
+        jsr     fin_paso
+        ldx     opc_sel
+        jsr     opc_etq
+        ldx     opc_sel
+        jsr     opc_val
+        jsr     fin_paso
+        lda     #0
+        sta     opc_msk
+        en      FILA_D1
+        ldx     opc_sel
+        lda     desc1,x
+        jsr     opc_una
+        jsr     fin_paso
+        en      FILA_D2
+        ldx     opc_sel
+        lda     desc2,x
+        jsr     opc_una
+        jmp     fin_paso                ; (lo pulsado entretanto se lee en el siguiente fotograma)
+
+; Las dos líneas de la descripción de la opción elegida (con la pantalla apagada).
+opc_desc:
+        lda     #0
+        sta     opc_msk
+        en      FILA_D1
+        ldx     opc_sel
+        lda     desc1,x
+        jsr     opc_una
+        en      FILA_D2
+        ldx     opc_sel
+        lda     desc2,x
+; Una línea de descripción: A = texto ($FF = ninguno), rellena con espacios hasta las 28 columnas.
+opc_una:
+        ldy     #0
+        cmp     #$FF
+        beq     @r
+        tax
+        jsr     txt_ptr
+        jsr     cadm
+@r:     lda     #28
+        jmp     rellena
 
 ; Enciende la pantalla (pintada con ella apagada) en un VBlank; lo que esté pulsado ahora no cuenta.
 encender:
@@ -272,23 +327,55 @@ opc_regs:
         bne     @r
 @fin:   rts
 
-; Rellena con espacios hasta A columnas (Y = las ya escritas).
+; Rellena con espacios hasta A columnas (Y = las ya escritas), con el XOR de opc_msk.
 rellena:
         sta     opc_w
 @p:     cpy     opc_w
         bcs     @f
-        jsr     espacio
+        jsr     espm
         iny
         bne     @p
 @f:     rts
 
-; La etiqueta de la opción X (en rojo si es la elegida), en su fila.
-opc_etq:
-        lda     #0
+; Un carácter (A) o un espacio con el XOR de opc_msk; no tocan X ni Y.
+espm:   lda     #' '
+pon:    eor     opc_msk
+        sta     PPUDATA
+        rts
+
+; Escribe el texto de 0 terminado de ptr con el XOR de opc_msk; deja en Y las letras.
+cadm:   ldy     #0
+@c:     lda     (ptr),y
+        beq     @f
+        eor     opc_msk
+        sta     PPUDATA
+        iny
+        bne     @c
+@f:     rts
+
+; Tras «◀ » y el valor (Y = las letras del valor): « ▶» pegada al valor y el resto de la fila en blanco hasta 28 columnas
+; (borra un valor anterior más largo).
+cola:   iny
+        iny                             ; («◀ »)
+        jsr     espm
+        lda     #C_CURSOR
+        jsr     pon
+        iny
+        iny                             ; (« ▶»)
+        lda     #28
+        jmp     rellena
+
+; opc_msk = $80 (rojo) si la opción X es la elegida; si no, 0.
+msk_de: lda     #0
         cpx     opc_sel
         bne     :+
         lda     #$80
 :       sta     opc_msk
+        rts
+
+; La etiqueta de la opción X (en rojo si es la elegida), en su fila.
+opc_etq:
+        jsr     msk_de
         lda     etq_hi,x
         pha
         lda     etq_lo,x
@@ -300,14 +387,7 @@ opc_etq:
         tax
         pla
         jsr     ppu_dir
-        ldy     #0
-@c:     lda     (ptr),y
-        beq     @f
-        eor     opc_msk
-        sta     PPUDATA
-        iny
-        bne     @c
-@f:     rts
+        jmp     cadm
 
 ; ◀ ▶ sobre el idioma: el siguiente o el anterior (da la vuelta). Lo carga de LANG.BIN; si no se puede, el valor no
 ; cambia y se pide el aviso (opc_fallo) para el repintado.
@@ -351,9 +431,11 @@ opc_idioma:
         sta     opc_fallo
         rts
 
-; El aviso de que no se pudo cargar el idioma, en el lugar de la nota de Controles y de la ayuda de la fila 26.
+; El aviso de que no se pudo cargar el idioma, en el lugar de la descripción (el idioma no tiene) y de la ayuda de la fila 26.
 opc_aviso:
-        en      NT + 25 * 32 + 3
+        lda     #0
+        sta     opc_msk
+        en      FILA_D1
         ldx     #T_M0 + 2 * L_SINLANG
         jsr     txt_ptr
         jsr     cadena
@@ -425,25 +507,24 @@ opc_cambia:
         ora     opc_tmp
         jmp     @st
 
-; El valor de la opción elegida (no el idioma).
-opc_valor_sel:
-        lda     opc_sel
-        cmp     #1
-        bne     :+
-        jmp     opc_valor
-:       cmp     #3
-        bcc     opc_diag
-        beq     opc_color
-        cmp     #4
-        beq     opc_ult
-        rts
+; El valor de la opción X (en rojo si es la elegida); Controles y Acerca de no tienen.
+opc_val:
+        cpx     #5
+        bcs     @n
+        lda     val_hi,x
+        pha
+        lda     val_lo,x
+        pha
+@n:     rts                             ; (con valor: salta a su rutina con este rts; sus -1 están en las tablas)
 
-; El idioma: «◀ English    ▶» (nombre de 10 letras, de ancho fijo).
+; El idioma: «◀ English ▶» (la flecha pegada al nombre).
 opc_idi:
+        ldx     #0
+        jsr     msk_de
         en      FILA_IDI
         lda     #C_IZQ
-        sta     PPUDATA
-        jsr     espacio
+        jsr     pon
+        jsr     espm
         lda     opc_bits
         and     #%110000
         lsr
@@ -453,49 +534,47 @@ opc_idi:
         adc     #T_O_LEN
         tax
         jsr     txt_ptr
-        jsr     cadena
-        lda     #10
-        jsr     rellena
-        jsr     espacio
-        lda     #C_CURSOR
-        sta     PPUDATA
+        jsr     cadm
+        jsr     cola
         rts
 
-; El diagnóstico y el último juego, «◀ No ▶» o «◀ Sí ▶» (de ancho fijo).
+; El diagnóstico y el último juego, «◀ No ▶» o «◀ Sí ▶».
 opc_diag:
+        ldx     #2
+        jsr     msk_de
         en      FILA_DV
         lda     opc_bits
         and     #1
         jmp     si_no
 opc_ult:
+        ldx     #4
+        jsr     msk_de
         en      FILA_UL
         lda     opc_bits
         and     #2                      ; (bit 1 a 1 = No)
         eor     #2
 si_no:  pha
         lda     #C_IZQ
-        sta     PPUDATA
-        jsr     espacio
+        jsr     pon
+        jsr     espm
         pla
         ldx     #T_O_NO
         cmp     #0
         beq     :+
         ldx     #T_O_SI
 :       jsr     txt_ptr
-        jsr     cadena
-        lda     #4
-        jsr     rellena
-        jsr     espacio
-        lda     #C_CURSOR
-        sta     PPUDATA
+        jsr     cadm
+        jsr     cola
         rts
 
-; El tema: «◀ Clásico   ▶» (nombres de hasta 10 letras) y sus tres colores en la paleta de la PPU (la vista previa).
+; El tema: «◀ Clásico ▶» y sus tres colores en la paleta de la PPU (la vista previa).
 opc_color:
+        ldx     #3
+        jsr     msk_de
         en      FILA_COL
         lda     #C_IZQ
-        sta     PPUDATA
-        jsr     espacio
+        jsr     pon
+        jsr     espm
         lda     opc_bits
         and     #%1100
         lsr                             ; 2 x tema: el nombre está en T_O_T0 + 2 x tema
@@ -503,12 +582,8 @@ opc_color:
         adc     #T_O_T0
         tax
         jsr     txt_ptr
-        jsr     cadena
-        lda     #10
-        jsr     rellena
-        jsr     espacio
-        lda     #C_CURSOR
-        sta     PPUDATA
+        jsr     cadm
+        jsr     cola
         en      $3F00
         lda     opc_bits
         and     #%1100
@@ -521,12 +596,14 @@ opc_color:
         sta     PPUDATA
         rts
 
-; El paso en pantalla: «◀ -2 ▶  ===------» (signo, cifra y una barra de 9).
+; El paso en pantalla: «◀ -2 ▶  ===------» (signo, cifra y una barra de 9 en una columna fija).
 opc_valor:
+        ldx     #1
+        jsr     msk_de
         en      FILA_VOL
         lda     #C_IZQ
-        sta     PPUDATA
-        jsr     espacio
+        jsr     pon
+        jsr     espm
         ldx     #'+'
         lda     vol_reg
         sec
@@ -536,26 +613,40 @@ opc_valor:
         adc     #1
         ldx     #'-'
 @pos:   bne     @sig
-        ldx     #' '                    ; el 0, sin signo
-@sig:   stx     PPUDATA
-        ora     #'0'
-        sta     PPUDATA
-        jsr     espacio
+        ldx     #0                      ; el 0, sin signo
+@sig:   ora     #'0'
+        pha
+        ldy     #2                      ; (letras escritas: «◀ »)
+        txa
+        beq     @s0
+        jsr     pon
+        iny
+@s0:    pla
+        jsr     pon
+        iny
+        jsr     espm
         lda     #C_CURSOR
-        sta     PPUDATA
-        jsr     espacio
-        jsr     espacio
+        jsr     pon
+        iny
+        iny
+        lda     #8                      ; la barra siempre en la misma columna
+        jsr     rellena
         ldx     #0
 @b:     lda     #C_BLOQUE
         cpx     vol_reg
         bcc     @p
         beq     @p
         lda     #'-'
-@p:     sta     PPUDATA
+@p:     jsr     pon
         inx
         cpx     #9
         bne     @b
-        rts
+        tya
+        clc
+        adc     #9
+        tay
+        lda     #28
+        jmp     rellena
 
 opc_guardar:
         ldx     #3
@@ -581,10 +672,16 @@ opc_guardar:
 
 ; Etiquetas de las opciones: texto y dirección de la PPU (columna 1)
 etq_id:     .byte   T_O_IDI, T_O_VOL, T_O_DIA, T_O_COL, T_O_ULT, T_O_CTL, T_O_ACD
-etq_hi:     .byte   >(NT + 6 * 32 + 1), >(NT + 8 * 32 + 1), >(NT + 13 * 32 + 1), >(NT + 16 * 32 + 1), >(NT + 19 * 32 + 1)
-            .byte   >(NT + 23 * 32 + 1), >(NT + 24 * 32 + 1)
-etq_lo:     .byte   <(NT + 6 * 32 + 1), <(NT + 8 * 32 + 1), <(NT + 13 * 32 + 1), <(NT + 16 * 32 + 1), <(NT + 19 * 32 + 1)
-            .byte   <(NT + 23 * 32 + 1), <(NT + 24 * 32 + 1)
+etq_hi:     .byte   >(NT + 6 * 32 + 1), >(NT + 9 * 32 + 1), >(NT + 12 * 32 + 1), >(NT + 15 * 32 + 1), >(NT + 18 * 32 + 1)
+            .byte   >(NT + 21 * 32 + 1), >(NT + 22 * 32 + 1)
+etq_lo:     .byte   <(NT + 6 * 32 + 1), <(NT + 9 * 32 + 1), <(NT + 12 * 32 + 1), <(NT + 15 * 32 + 1), <(NT + 18 * 32 + 1)
+            .byte   <(NT + 21 * 32 + 1), <(NT + 22 * 32 + 1)
+; Rutinas que pintan el valor de las cinco primeras (menos 1: opc_val salta a ellas con un RTS)
+val_lo:     .byte   <(opc_idi - 1), <(opc_valor - 1), <(opc_diag - 1), <(opc_color - 1), <(opc_ult - 1)
+val_hi:     .byte   >(opc_idi - 1), >(opc_valor - 1), >(opc_diag - 1), >(opc_color - 1), >(opc_ult - 1)
+; Descripción de la opción elegida, línea 1 y 2 ($FF = ninguna)
+desc1:      .byte   $FF, T_O_VN1, T_O_DN, $FF, T_O_UN, T_O_PAG, T_O_PAG
+desc2:      .byte   $FF, T_O_VN2, $FF, $FF, $FF, $FF, $FF
 ; Páginas de Controles y Acerca de: lista de textos del idioma y lista de textos fijos
 pag_tr_lo:  .byte   <regs_ctl, <regs_acd
 pag_tr_hi:  .byte   >regs_ctl, >regs_acd
@@ -594,11 +691,6 @@ pag_fj_hi:  .byte   >fijos_ctl, >fijos_acd
 ; Los textos de la pantalla de opciones que no cambian con la opción elegida
 regs_opc:
         reg     T_O_TIT, FILA_ENC
-        reg     T_O_VN1, FILA_VOL + 32
-        reg     T_O_VN2, FILA_VOL + 2 * 32
-        reg     T_O_DN,  FILA_DV + 32
-        reg     T_O_UN,  FILA_UL + 32
-        reg     T_O_PAG, NT + 25 * 32 + 3
         reg     T_O_A1,  NT + 26 * 32 + 1
         reg     T_O_A2,  NT + 27 * 32 + 1
         .byte   $FF

@@ -626,8 +626,12 @@ final, que encender con la marca la borra sin escribir.
 ## Opciones (`src/opciones.s`)
 
 En la lista, **Select+Start** abre la pantalla de opciones (filas 3-27; al salir, la lista vuelve igual que estaba,
-con el cursor en su sitio). Tiene siete opciones; **▲ ▼** eligen una (la elegida, en rojo; dan la vuelta) y **◀ ▶** la
-cambian. Las etiquetas van en las filas 6, 8, 13, 16, 19, 23 y 24 y los valores y las notas, debajo, desde la columna 3:
+con el cursor en su sitio). Tiene siete opciones; **▲ ▼** eligen una (dan la vuelta) y **◀ ▶** la cambian. La elegida va
+en rojo en su etiqueta **y** en su valor (flechas incluidas); las demás, en blanco. Las etiquetas van en las filas 6, 9,
+12, 15, 18, 21 y 22 y los valores (desde la columna 3), en la fila de debajo de cada una (7, 10, 13, 16 y 19), con una
+fila en blanco entre opciones. El valor va como «◀ valor ▶» (las flechas pegadas al valor, un espacio a cada lado) y el resto de la fila, en blanco hasta la columna 30; la barra del volumen, siempre en la misma columna. Las filas 24-25 son la **descripción de la opción elegida** (cambia al moverse): Volumen,
+sus dos líneas; Diagnóstico y Último juego, una; Controles y Acerca de, «Pulsa A para ver»; Idioma y Colores, ninguna. Las
+filas 26-27 son la ayuda:
 
 - **«Language / Idioma»** (igual en los tres idiomas): **English**, **Español** o **Português** (dan la vuelta; de
   fábrica, English). Ver «Idiomas».
@@ -648,8 +652,8 @@ cambian. Las etiquetas van en las filas 6, 8, 13, 16, 19, 23 y 24 y los valores 
 
 **B** o **Start** vuelven a la lista. No choca con el reset del kit Lava (Select y luego Select+A).
 
-**VBlank:** con la pantalla encendida solo se repinta lo que cambia (las etiquetas de la opción de antes y la nueva, o
-el valor que se toca, de ancho fijo), no la pantalla entera; las páginas enteras (entrar en las opciones, cambiar de
+**VBlank:** con la pantalla encendida solo se repinta lo que cambia, no la pantalla entera: el valor que se toca (en rojo) o, al cambiar de opción, la etiqueta y el valor de la de antes, los de la nueva y cada línea de la
+descripción, cada cosa en su fotograma (cuatro seguidos; lo pulsado entretanto se lee después); las páginas enteras (entrar en las opciones, cambiar de
 idioma, abrir y cerrar Controles o Acerca de) se pintan con la pantalla apagada.
 
 - Se guarda al salir en el banco 8 (`$6120`: `N8OP`, paso del volumen 0-8, suma `$5A` + paso, **opciones** (bit 0 =
