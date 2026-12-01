@@ -113,6 +113,11 @@ volume was calibrated with it).
 <img src="docs/img/cartuchos/n8-plus-ky-placa.jpg" alt="EverDrive-N8 Plus KY, placa / board" width="200">
 </p>
 
+<sub><b>ES</b> — Fotos de <a href="https://github.com/KRLP1">KRLP1</a>, que lo probó en el
+<a href="https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/1">issue #1</a>. ·
+<b>EN</b> — Photos by <a href="https://github.com/KRLP1">KRLP1</a>, who tested it in
+<a href="https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/1">issue #1</a>.</sub>
+
 ### EverDrive-N8 Pro (clon / clone)
 
 **ES** — Clon chino vendido como «N8 Pro»; no es el N8 PRO de Krikzz.
@@ -122,6 +127,11 @@ volume was calibrated with it).
 <p>
 <img src="docs/img/cartuchos/n8-pro-placa.jpg" alt="EverDrive-N8 Pro (clon), placa / board" width="300">
 </p>
+
+<sub><b>ES</b> — Foto de orbitaretro, del
+<a href="https://www.emu-land.net/forum/index.php?topic=70437">foro de Emu-Land</a>. ·
+<b>EN</b> — Photo by orbitaretro, from the
+<a href="https://www.emu-land.net/forum/index.php?topic=70437">Emu-Land forum</a>.</sub>
 
 ## Instalación / Installation
 
