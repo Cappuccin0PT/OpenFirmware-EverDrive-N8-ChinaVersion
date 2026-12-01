@@ -74,7 +74,9 @@ def main():
     ultima = max(p.stat().st_mtime for p in fuentes)
     if not os_bin.exists() or os_bin.stat().st_mtime < ultima:
         sys.exit(f"{os_bin} falta o es más antiguo que sus fuentes: make -C os")
-    if not lang_bin.exists() or lang_bin.stat().st_mtime < ultima:
+    # LANG.BIN solo depende de los textos y de sus herramientas (make no lo rehace si cambia el código del OS)
+    ultima_lang = max(p.stat().st_mtime for p in fuentes[-3:])
+    if not lang_bin.exists() or lang_bin.stat().st_mtime < ultima_lang:
         sys.exit(f"{lang_bin} falta o es más antiguo que sus fuentes: make -C os")
     (stage / "SD/EDFC/OS.BIN").write_bytes(os_bin.read_bytes())
     (stage / "SD/EDFC/LANG.BIN").write_bytes(lang_bin.read_bytes())    # EDFC/LANG.BIN: español y portugués (y el inglés)
