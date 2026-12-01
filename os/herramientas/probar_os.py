@@ -12,6 +12,8 @@ import argparse, json, os, pathlib, re, shutil, subprocess, sys
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ / 'tools/bios'))
 from maquina import Maquina, SD   # noqa: E402
+# La versión del título la genera os/herramientas/version.py desde git (make la deja en os/build/version.inc).
+VERSION_OS = re.search(r'VERSION_OS "([^"]*)"', (RAIZ / 'os/build/version.inc').read_text()).group(1)
 Maquina.ROJO = True                 # la fila seleccionada va en rojo (tiles = código ^ $80)
 
 p = argparse.ArgumentParser()
@@ -185,7 +187,7 @@ comprobar(ok, 'la BIOS salta a $8000')
 r = m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
 comprobar(r == 'limite', 'el OS sigue corriendo (sin opcodes ilegales)')
-comprobar('OpenFirmware N8 v0.6.6' in pan and 'Inicio: encendido' in pan and contadores(m) == (1, 0, 0),
+comprobar('OpenFirmware N8 v' + VERSION_OS in pan and 'Inicio: encendido' in pan and contadores(m) == (1, 0, 0),
           'encendido: FRIO, contadores 1/0/0')
 comprobar(m.ppu_mask & 0x08 and m.ppu_ctrl & 0x80, 'fondo visible y NMI activa')
 comprobar('SD: SDHC FAT32 clúster 01' in pan, 'tarjeta SDHC, FAT32')
@@ -1114,7 +1116,6 @@ for nombre, mensaje in (('Roto', 'Imagen FDS no válida'), ('Carga propia', tx('
 # ------------------------------------------------------------------ F4: lanzar un disco FDS y guardarlo al volver
 rbf254 = bytes((i * 11 + 5) & 0xFF for i in range(40000))
 parche_bin = (RAIZ / 'os/build/fds_parche.bin').read_bytes()
-VERSION_OS = re.search(r'VERSION_OS "([^"]*)"', (RAIZ / 'os/build/version.inc').read_text()).group(1)
 BIOS_F4 = forzar_crc(RELLENO_BIOS, 100, bios_si[0])
 
 def poner(d, pos, b):
@@ -1609,7 +1610,7 @@ comprobar(cursor_en(pan, 'JUEGO') and opc_bits_guardados(m) == 2 | LB, 'Último 
 # Controles y Acerca de
 CONTROLES = {4: tx('o_ctl'), 6: tx('c_l'), 7: tx('c1'), 8: tx('c2'), 9: tx('c3'), 10: tx('c4'), 11: tx('c5'), 12: tx('c6'),
              14: tx('c_j'), 15: tx('c7'), 16: tx('c8'), 17: tx('c9'), 18: tx('c10'), 27: tx('c_v')}
-ACERCA = {4: tx('d_tit'), 6: 'OpenFirmware N8 v0.6.6', 7: tx('d1'), 8: tx('d2'), 10: tx('d3'), 11: 'Luisk Aycardi', 12: tx('d4'),
+ACERCA = {4: tx('d_tit'), 6: 'OpenFirmware N8 v' + VERSION_OS, 7: tx('d1'), 8: tx('d2'), 10: tx('d3'), 11: 'Luisk Aycardi', 12: tx('d4'),
           14: tx('d5'), 15: 'github.com/LuiskAycardi/', 16: 'OpenFirmware-EverDrive-N8-', 17: 'ChinaVersion', 19: tx('d6'),
           20: 'ko-fi.com/luiskaycardi', 27: tx('c_v')}
 def pagina(pan):
@@ -2009,7 +2010,7 @@ for n, idioma in enumerate(IDIOMAS):
     baja(m2, 1)
     toca(m2, 0x80)
     m2.correr(300_000, nmi_cada=9000)
-    acd = {4: tx('d_tit', idioma), 6: 'OpenFirmware N8 v0.6.6', 7: tx('d1', idioma), 8: tx('d2', idioma), 10: tx('d3', idioma), 11: 'Luisk Aycardi',
+    acd = {4: tx('d_tit', idioma), 6: 'OpenFirmware N8 v' + VERSION_OS, 7: tx('d1', idioma), 8: tx('d2', idioma), 10: tx('d3', idioma), 11: 'Luisk Aycardi',
            12: tx('d4', idioma), 14: tx('d5', idioma), 15: 'github.com/LuiskAycardi/', 16: 'OpenFirmware-EverDrive-N8-', 17: 'ChinaVersion',
            19: tx('d6', idioma), 20: 'ko-fi.com/luiskaycardi', 27: tx('c_v', idioma)}
     comprobar(pagina(m2.pantalla()) == acd, f'({idioma}) página Acerca de con los textos exactos')
