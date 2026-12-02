@@ -99,14 +99,23 @@ def filas_pan(pan, desde, hasta):
     """(¿roja?, texto desde la columna 0) de las filas desde..hasta de m.pantalla() (la roja lleva ▶ tras el número)."""
     return [(l[2] == '▶', l[3:]) for l in pan.split('\n') if desde <= int(l[:2]) <= hasta]
 
+# La lista enseña los nombres con su extensión. Las pruebas viejas hablan del nombre sin «.nes» / «.fds»: mientras VER_EXT[0] sea
+# False, lista(), cursor_en() e ir_a_nombre() comparan sin la extensión (por los dos lados, valen las dos formas); las pruebas de las
+# extensiones (VER_EXT[0] = True) comparan el texto tal cual sale en pantalla.
+VER_EXT = [False]
+def quita_ext(t):
+    return t[:-4] if t.lower().endswith(('.nes', '.fds')) else t
+def _v(t):
+    return t if VER_EXT[0] else quita_ext(t)
+
 def lista(pan):
     """Las entradas de la lista (filas 6-25): el texto sin los espacios de la columna 0."""
-    return [t.lstrip(' ') for _, t in filas_pan(pan, LISTA0, LISTA1)]
+    return [_v(t.lstrip(' ')) for _, t in filas_pan(pan, LISTA0, LISTA1)]
 
 def cursor_en(pan, texto):
     """La fila elegida (en rojo) es la de `texto`, y es la única."""
-    rojas = [t[1:] for r, t in filas_pan(pan, LISTA0, LISTA1) if r]
-    return rojas == [texto]
+    rojas = [_v(t[1:]) for r, t in filas_pan(pan, LISTA0, LISTA1) if r]
+    return rojas == [_v(texto)]
 
 def sin_cursor(pan):
     return not any(r for r, _ in filas_pan(pan, LISTA0, LISTA1))
@@ -117,7 +126,7 @@ def cabecera(pan):
 def lista_raiz(pan):
     filas = [l[3:] for l in pan.split('\n')]
     return (any(l.strip().startswith('Raíz') and l.rstrip().endswith('1/1') for l in filas)
-            and [l.strip() for l in filas if l.startswith(' ') and l.strip() in
+            and [_v(l.strip()) for l in filas if l.startswith(' ') and _v(l.strip()) in
                  ('EDFC/', 'PRUEBAS/', 'IRQ65', 'Super Mario Bros. (World)', 'ZELDA', 'NOTAS.TXT')]
             == ['EDFC/', 'PRUEBAS/', 'IRQ65', 'NOTAS.TXT', 'Super Mario Bros. (World)', 'ZELDA'])
 
@@ -194,8 +203,8 @@ comprobar('SD: SDHC FAT32 clúster 01' in pan, 'tarjeta SDHC, FAT32')
 comprobar(lista_raiz(pan), 'la raíz: cabecera «Raíz 1/1» y las 6 entradas, en orden alfabético (carpetas primero)')
 comprobar(lista(pan) == ['EDFC/', 'PRUEBAS/', 'IRQ65', 'NOTAS.TXT', 'Super Mario Bros. (World)', 'ZELDA'],
           f'en la lista: {lista(pan)}')
-comprobar(cursor_en(pan, 'EDFC/') and '.NES' not in pan and '.nes' not in pan,
-          'cursor en la primera entrada; sin la extensión .nes (nombre largo y 8.3)')
+comprobar(cursor_en(pan, 'EDFC/') and 'IRQ65.NES' in pan and 'World).nes' in pan,
+          'cursor en la primera entrada; con la extensión (.NES del 8.3 y .nes del nombre largo)')
 comprobar(m.cpld[2] == 0x0B, f'reg 2 al terminar = $0B: rápido, tarjeta libre, SDHC (${m.cpld[2]:02X})')
 comprobar(solo_lectura(m), 'solo órdenes de lectura; ninguna escritura en la tarjeta')
 m.pad = 0x80 | 0x20
@@ -232,7 +241,7 @@ comprobar(all(e[1] in (2, 9) for e in cpld) and all(e[3] == 1 for e in cpld if e
 otros = [e for e in m.log[m.n_log:] if e[0] in ('4402', 'ESCRITURA_EN_FLASH', 'USB_TX') or (e[0] == 'FPGA' and e[1] not in (129, 130))]
 comprobar(not otros, f'no toca la flash, $4402 ni otros registros del FPGA que el 129 (marca de partida) y el 130 ({otros[:3]})')
 tocados = {b for b, n in m.escrituras_prgram.items() if n != m.prg_antes.get(b, 0)}
-ovl = pathlib.Path(a.os).read_bytes()[0x54C0:0x64C0]       # el código del FDS: al encender va al banco 8, en $7000
+ovl = pathlib.Path(a.os).read_bytes()[0x5500:0x6500]       # el código del FDS: al encender va al banco 8, en $7000
 comprobar(tocados <= set(range(12)) and bytes(m.prgram[0x10000:0x11000]) == m.partidas[0x10000:0x11000]
           and bytes(m.prgram[0x11000:0x12000]) == ovl,
           f'en la PRG-RAM solo escribe el orden (claves en los bancos 0-7, posiciones en 9-11) y, del banco 8, solo el código del FDS en $7000 ({sorted(tocados)})')
@@ -335,8 +344,8 @@ def imagen3(nombre, fragmentar=False, fragmentar_roms=(), fat=32):
 
 
 def visto(nombre):
-    """Cómo sale un archivo en el menú: sin «.nes» ni «.fds»."""
-    return nombre[:-4] if nombre.lower().endswith(('.nes', '.fds')) else nombre
+    """Cómo sale un archivo en el menú: su nombre entero, con la extensión."""
+    return nombre
 
 def ir_a_nombre(m, texto, maximo=40):
     """Lleva el cursor a la fila `texto`: la busca en la página (derecha pasa a la siguiente, dando la vuelta) y
@@ -344,10 +353,11 @@ def ir_a_nombre(m, texto, maximo=40):
     for _ in range(maximo):
         pan = m.pantalla()
         filas = lista(pan)
-        if texto in filas:
+        texto_v = _v(texto)
+        if texto_v in filas:
             actual = next((i for i, l in enumerate(filas) if cursor_en(pan, l)), 0)
-            for _ in range(abs(filas.index(texto) - actual)):
-                toca(m, 0x04 if filas.index(texto) > actual else 0x08)
+            for _ in range(abs(filas.index(texto_v) - actual)):
+                toca(m, 0x04 if filas.index(texto_v) > actual else 0x08)
             m.correr(60_000, nmi_cada=9000)
             return cursor_en(m.pantalla(), texto)
         pulsa(m, 0x01)
@@ -1847,14 +1857,15 @@ con_select(m, 0x01)
 comprobar(cursor_en(m.pantalla(), 'U0') and cabecera(m.pantalla()) == 'Raíz 4/4', 'y otra vez: «U0» (puesto 62, página 4)')
 comprobar(solo_lectura(m), 'saltos por letra: solo lectura')
 
-L30 = 'A' * 10 + 'b' * 20
-L31 = 'C' * 10 + 'd' * 21
-L40 = 'E' * 10 + 'f' * 30
-m, _ = arrancar(imagen('largos.img', 32, True, [(L30 + '.nes', 16), (L31 + '.nes', 17), (L40 + '.nes', 18), ('Corto.nes', 19)]), diag=False)
+VER_EXT[0] = True                                       # hasta el bloque 2: los nombres tal cual salen en pantalla
+L30 = 'A' * 10 + 'b' * 16 + '.nes'                 # (con la extensión: es lo que se ve)
+L31 = 'C' * 10 + 'd' * 17 + '.nes'
+L40 = 'E' * 10 + 'f' * 26 + '.nes'
+m, _ = arrancar(imagen('largos.img', 32, True, [(L30, 16), (L31, 17), (L40, 18), ('Corto.nes', 19)]), diag=False)
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
 nombres = lista(pan)
-comprobar(L30 in nombres and (L31[:29] + '…') in nombres and (L40[:29] + '…') in nombres and 'Corto' in nombres,
+comprobar(L30 in nombres and (L31[:29] + '…') in nombres and (L40[:29] + '…') in nombres and 'Corto.nes' in nombres,
           f'nombre de 30 letras entero; con 31 o más, 29 y «…»: {nombres[2:]}')
 fila30 = next(i for i, (r, tx) in enumerate(filas_pan(pan, LISTA0, LISTA1)) if tx.strip() == L30)
 dir_nt = (LISTA0 + fila30) * 32
@@ -1907,12 +1918,13 @@ comprobar(fila_texto(m.pantalla(), FILA_INFO) in ('', tx('m9')) and v.apaga == 0
 v.quitar()
 
 # ------------------------------------------------------------------ nombre largo que se desplaza en la fila elegida
-N40 = 'E' * 10 + 'f' * 30                                   # 40 letras (el resto de la fila lleva «…»)
-N30 = 'A' * 10 + 'b' * 20                                   # 30 letras: cabe entero
+N40 = 'E' * 10 + 'f' * 26 + '.nes'                         # 40 letras con la extensión (el resto de la fila lleva «…»)
+N30 = 'A' * 10 + 'b' * 16 + '.nes'                         # 30 letras con la extensión: cabe entero
+N34 = 'A' * 10 + 'b' * 20 + '.nes'                         # 30 letras sin la extensión, 34 con ella: se desplaza
 FOLD = 'Carpeta con un nombre muy largo para la prueba'      # 46 letras: «/» al final
-N40v, FOLDv = N40[:29] + '…', FOLD[:29] + '/'
+N40v, N34v, FOLDv = N40[:29] + '…', N34[:29] + '…', FOLD[:29] + '/'
 CORTOS = [f'Z{i:02d}.nes' for i in range(25)]                # que haya dos páginas
-img_sc = imagen('scroll.img', 32, True, [(N40 + '.nes', 16), (N30 + '.nes', 17), ('Corto.nes', 18)] + [(n, 20) for n in CORTOS])
+img_sc = imagen('scroll.img', 32, True, [(N40, 16), (N30, 17), (N34, 19), ('Corto.nes', 18)] + [(n, 20) for n in CORTOS])
 subprocess.run(['mmd', '-i', f'{img_sc}@@{8192 * 512}', f'::{FOLD}'], check=True)
 MAX_VB_ESC = []
 def roja(pan):
@@ -1979,10 +1991,16 @@ m, _ = arrancar(img_sc, diag=False)
 m.correr(PASOS, nmi_cada=9000)
 ir_quieto(m, N30)
 tr = traza(m, 300)
-comprobar(len(tr) == 1 and tr[0][1] == N30, 'un nombre de 30 letras cabe entero: la fila no se mueve nunca')
-ir_quieto(m, 'Corto')
+comprobar(len(tr) == 1 and tr[0][1] == N30, 'un nombre de 30 letras (con la extensión) cabe entero: la fila no se mueve nunca')
+ir_quieto(m, 'Corto.nes')
 tr = traza(m, 300)
-comprobar(len(tr) == 1 and tr[0][1] == 'Corto', 'un nombre corto tampoco')
+comprobar(len(tr) == 1 and tr[0][1] == 'Corto.nes', 'un nombre corto tampoco')
+# 30 letras sin la extensión, 34 con ella: la extensión cuenta, así que se desplaza hasta verla entera
+ir_quieto(m, N34v)
+tr = traza(m, 200)
+esperado = ventanas(N34, N34v)
+comprobar([r for _, r in tr][:len(esperado)] == esperado and esperado[-1].endswith('.nes'),
+          f'un nombre de 30 letras que con «.nes» pasa de 30 se desplaza hasta ver la extensión («{esperado[-1]}»)')
 ir_quieto(m, 'EDFC/')
 tr = traza(m, 200)
 comprobar(len(tr) == 1 and tr[0][1] == 'EDFC/', 'ni una carpeta de nombre corto')
@@ -2033,6 +2051,8 @@ tr = traza(m, 200)
 comprobar(msj == (tx('m1'), tx('a1')) and (fila_texto(m.pantalla(), FILA_INFO), fila_texto(m.pantalla(), FILA_AYUDA)) == msj
           and len(tr) == 1 and roja(m.pantalla()) == N40v,
           f'un mensaje en las filas 26-27 («{msj[0]}» con su ayuda) no cambia mientras el cursor no se mueve, y la fila elegida queda como siempre')
+
+VER_EXT[0] = False
 
 # ------------------------------------------------------------------ interfaz, bloque 2: ayuda de los errores y avisos que se van solos
 AYUDA_FIJA = tx('ayuda')
@@ -2390,7 +2410,7 @@ m.sd.img[off:off + len(lang_bin)] = bytes(len(lang_bin))
 m.cpu.reset()
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
-comprobar(cabecera(pan) == 'Raiz 1/4' and fila_texto(pan, FILA_AYUDA) == tx('ayuda', 'pt') and estado(m, 'idioma_cargado') == 2 and 'LANG' not in pan,
+comprobar(cabecera(pan) == 'Raiz 2/4' and fila_texto(pan, FILA_AYUDA) == tx('ayuda', 'pt') and estado(m, 'idioma_cargado') == 2 and 'LANG' not in pan,   # (un RESET en el menú deja la página 2)
           'tras un RESET el idioma sigue (la ranura conserva el bloque): no relee LANG.BIN (con el archivo a ceros no hay error)')
 m.sd.img[off:off + len(lang_bin)] = lang_bin
 # ranura sucia (un reset a mitad de la copia): se vuelve a cargar
@@ -2399,7 +2419,7 @@ m.prgram[0x18000 | (etiquetas['ranura'] & 0x7FFF):0x18000 | ((etiquetas['ranura'
 m.cpu.reset()
 m.correr(PASOS, nmi_cada=9000)
 pan = m.pantalla()
-comprobar(cabecera(pan) == 'Raiz 1/4' and estado(m, 'idioma_cargado') == 2 and ranura_es(m, 2),
+comprobar(cabecera(pan) == 'Raiz 2/4' and estado(m, 'idioma_cargado') == 2 and ranura_es(m, 2),
           'ranura sucia (reset a mitad de la copia): el arranque siguiente vuelve a cargar el idioma guardado')
 # reencendido en frío con Português guardado (RAM con pila): carga LANG.BIN
 ram = bytearray(m.prgram)
@@ -2468,6 +2488,117 @@ pulsa(m, 0x40, 400_000)
 comprobar(opc_bits_guardados(m) == 0 and cabecera(m.pantalla()) == 'Root 1/1' and cursor_en(m.pantalla(), 'EDFC/'),
           'B: sin cambios (inglés) y la lista como estaba')
 
+# ------------------------------------------------------------------ resets en el menú: filas 26-27 y dónde queda el cursor
+VER_EXT[0] = True                                       # (nombres tal cual salen en pantalla, con la extensión)
+def filas_26_27(pan, info, idioma='en'):
+    """Las filas 26 y 27: `info` (la información del juego o nada) y la ayuda de siempre; ni un mensaje ni una ayuda de error."""
+    return fila_texto(pan, FILA_INFO) == info and fila_texto(pan, FILA_AYUDA) == tx('ayuda', idioma)
+
+INFO_JUEGO = 'Mapper 0  32K+8K'
+for ultimo_reset, nombre_op in ((0, 'Yes'), (0x40, 'No')):          # «Last game after RESET»: bit 6 = 1 es No
+    m = con_bits(img3, ultimo_reset)
+    comprobar(filas_26_27(m.pantalla(), ''), f'RESET = {nombre_op}: al encender, las filas 26-27 sin mensaje')
+    ir_a_nombre(m, 'JUEGO.NES')
+    lanzar(m)
+    m.correr(3000)
+    m.reset_consola()                                                # la vuelta de un juego con RESET (TIPO_VUELTA)
+    correr_pasos(m)
+    pan = m.pantalla()
+    dest = 'EDFC/' if ultimo_reset else 'JUEGO.NES'
+    comprobar('Inicio: vuelta de juego' not in pan and cursor_en(pan, dest) and cabecera(pan) == 'Root 1/1'
+              and filas_26_27(pan, '' if ultimo_reset else INFO_JUEGO) and estado(m, 'en_juego') == 0 and contadores(m)[2] == 1,
+              f'RESET = {nombre_op}, vuelta de un juego: el cursor en «{dest}» y las filas 26-27 sin mensaje («{fila_texto(pan, FILA_INFO)}» / «{fila_texto(pan, FILA_AYUDA)}»)')
+    for k in range(3):                                               # los resets siguientes (el kit Lava manda varios): TIPO_RESET
+        m.correr(2_000_000, nmi_cada=9000)
+        m.reset_consola()
+        correr_pasos(m)
+        pan = m.pantalla()
+        comprobar(cursor_en(pan, dest) and cabecera(pan) == 'Root 1/1' and filas_26_27(pan, '' if ultimo_reset else INFO_JUEGO)
+                  and contadores(m)[1] == k + 1,
+                  f'RESET = {nombre_op}, reset {k + 1} en el menú: sigue el cursor en «{dest}» y las filas 26-27 sin mensaje («{fila_texto(pan, FILA_INFO)}» / «{fila_texto(pan, FILA_AYUDA)}»)')
+
+# un reset en el menú conserva la carpeta, la página y la fila del cursor (la raíz de 62 entradas: páginas de 20)
+m, _ = arrancar(imagen('muchos_rs.img', 32, True, muchos), diag=False, idioma=0)
+m.correr(PASOS + 1_500_000, nmi_cada=9000)
+pulsa(m, 0x01)                                                        # página 2
+for _ in range(5):
+    toca(m, 0x04)
+m.correr(300_000, nmi_cada=9000)
+pan = m.pantalla()
+destino = roja(pan)
+comprobar(cabecera(pan) == 'Root 2/4' and destino is not None and lista(pan).index(destino) == 5, f'página 2, fila 5: «{destino}»')
+for k in range(2):
+    m.reset_consola()
+    m.correr(PASOS + 1_500_000, nmi_cada=9000)
+    pan = m.pantalla()
+    comprobar(cabecera(pan) == 'Root 2/4' and roja(pan) == destino and lista(pan).index(destino) == 5 and filas_26_27(pan, fila_texto(pan, FILA_INFO))
+              and contadores(m)[1] == k + 1,
+              f'reset {k + 1} en el menú en la página 2, fila 5: sigue ahí («{roja(pan)}», «{cabecera(pan)}»)')
+pulsa(m, 0x01)                                                        # página 3 y reset: sigue en la 3 (el 3/4 sale de ult_pagina)
+pulsa(m, 0x01)
+m.reset_consola()
+m.correr(PASOS + 1_500_000, nmi_cada=9000)
+comprobar(cabecera(m.pantalla()) == 'Root 4/4', 'reset en la página 4 (la última, de 2 entradas): sigue en la 4')
+# la tarjeta cambiada: la página y la fila guardadas (4/4, fila 1) no caben en la carpeta nueva (una sola página), el cursor queda dentro
+m.sd = SD(pathlib.Path(img3).read_bytes())
+m.reset_consola()
+m.correr(PASOS + 1_500_000, nmi_cada=9000)
+pan = m.pantalla()
+comprobar(cabecera(pan) == 'Root 1/1' and roja(pan) is not None and roja(pan) in lista(pan) and filas_26_27(pan, fila_texto(pan, FILA_INFO)),
+          f'con otra tarjeta (una sola página), la página y la fila guardadas se quedan dentro de la carpeta («{cabecera(pan)}», «{roja(pan)}»)')
+
+# ------------------------------------------------------------------ mantener una dirección: la espera de 20 fotogramas (issue #3)
+def mantener_derecha(m, frames, interrumpe):
+    """Mantiene derecha `frames` fotogramas. Con `interrumpe`, en el segundo cambio de página (la lectura de la SD bloquea el bucle
+    unos 8 fotogramas) suelta y vuelve a pulsar derecha sin que el OS llegue a verlo. Devuelve los fotogramas en que cambia la página."""
+    m.pad = 0x01
+    prev, ant, inicios, cambios, cab = len(m.sd.lecturas), 0, [], [], cabecera(m.pantalla())
+    for f in range(frames):
+        if interrumpe and len(inicios) >= 2:
+            if f == inicios[1] + 2:
+                m.pad = 0
+            if f == inicios[1] + 3:
+                m.pad = 0x01
+        fotograma(m)
+        d = len(m.sd.lecturas) - prev
+        prev += d
+        if d >= 3 and ant < 3:
+            inicios.append(f)
+        ant = d
+        c = cabecera(m.pantalla())
+        if c != cab:
+            cambios.append(f)
+            cab = c
+    m.pad = 0
+    return cambios
+img_rep = imagen('muchos_rep.img', 32, True, muchos)
+resultados = {}
+for interrumpe in (False, True):
+    m, _ = arrancar(img_rep, diag=False, idioma=0)
+    m.correr(PASOS + 1_500_000, nmi_cada=9000)
+    resultados[interrumpe] = mantener_derecha(m, 100, interrumpe)
+sin, con = resultados[False], resultados[True]
+comprobar(len(sin) >= 5 and 20 <= sin[1] - sin[0] <= 30 and all(3 <= sin[i + 1] - sin[i] <= 16 for i in range(1, len(sin) - 1)),
+          f'derecha mantenida: tras la espera de 20 fotogramas cambia de página cada ~12 (la lectura de la SD incluida; la página 4, de 2 entradas, se lee antes): {sin}')
+comprobar(len(con) >= 5 and con[2] - con[1] <= 3 and con[3] - con[2] >= 24,
+          f'soltar y volver a pulsar derecha mientras el OS lee la SD cuenta como pulsación nueva: se mueve una vez y espera los 20 fotogramas ({con})')
+m, _ = arrancar(img_rep, diag=False, idioma=0)
+m.correr(PASOS + 1_500_000, nmi_cada=9000)
+m.pad = 0x04
+fotograma(m, 70)
+m.pad = 0
+fotograma(m, 5)
+pan = m.pantalla()
+comprobar(lista(pan).index(roja(pan)) == 14, f'abajo mantenido 70 fotogramas (1,2 s): la fila 1 + 13 repeticiones (la espera de 20 y luego cada 4), «{roja(pan)}»')
+
+# los nombres llevan su extensión (.nes y .fds) en la lista
+img_ext = imagen('ext.img', 32, True, [('Juego uno.nes', 16), ('Disco.fds', 17), ('Otro.FDS', 18), ('Datos.bin', 19)])
+m, _ = arrancar(img_ext, diag=False, idioma=0)
+m.correr(PASOS, nmi_cada=9000)
+comprobar(lista(m.pantalla()) == ['EDFC/', 'PRUEBAS/', 'Datos.bin', 'Disco.fds', 'Juego uno.nes', 'Otro.FDS'],
+          f'la lista enseña las extensiones (.nes, .fds, .FDS y .bin) y el orden no las cuenta: {lista(m.pantalla())}')
+
+VER_EXT[0] = False
 print('--- volcados de m.pantalla() (filas 26 y 27) ---')
 for titulo, pan in volcados:
     print(f'[{titulo}]')

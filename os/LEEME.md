@@ -266,8 +266,8 @@ Select+A es el reset del kit Lava).
 - Los caracteres UCS-2 pasan a la fuente: ASCII tal cual; á é í ó ú ñ ü Á É Í Ó Ú Ñ Ü ¿ ¡ º ª con su dibujo; otros
   acentos latinos (à ö ç…) en la letra sin acento; lo demás, «?».
 - Sin nombre largo, el 8.3, con las minúsculas que marca Windows en el byte 12 (`zelda.nes`).
-- Sin la extensión `.nes`; las carpetas acaban en «/»; si no cabe en 30 columnas, «…» al final (29 letras y «…»).
-- **Nombre largo que se desplaza:** con el cursor quieto sobre una entrada cuyo nombre (sin extensión, con «/» si es
+- Con su extensión (`.nes`, `.fds` y cualquier otra: el nombre tal cual está en la tarjeta); las carpetas acaban en «/»; si no cabe en 30 columnas, «…» al final (29 letras y «…»).
+- **Nombre largo que se desplaza:** con el cursor quieto sobre una entrada cuyo nombre (con extensión, y «/» si es
   carpeta) pasa de 30 letras, la fila roja se desplaza para verse entero: 1 s quieto con el principio, una letra cada
   8 fotogramas hasta ver el final, 1,5 s quieto y vuelta al principio (la fila tal como está, con su «…»), y vuelta a
   empezar mientras el cursor siga ahí. Lo arma `mostrar_info` (`esc_preparar`: a los 12 fotogramas quieto relee la
@@ -286,7 +286,7 @@ encendida: el texto se prepara en la RAM y se sube a la PPU a dos filas por foto
 entradas por carpeta) y 8 carpetas de profundidad («Demasiadas carpetas»).
 
 **Memoria:** la caché de páginas, el texto de la lista y la ruta (clúster, página y fila del cursor y nombre de cada
-carpeta) están en el segmento `GRANDE` (`$E4C0-$FAFF`), dentro de la imagen del OS en la PRG-RAM: la BIOS lo deja a
+carpeta) están en el segmento `GRANDE` (`$E500-$FB3F`), dentro de la imagen del OS en la PRG-RAM: la BIOS lo deja a
 cero al encender y sobrevive a los resets y a la vuelta de un juego. Por eso, al volver de un juego con RESET, el menú
 abre su carpeta con el cursor sobre él; un reset estando en el menú se queda en la carpeta.
 
@@ -449,12 +449,12 @@ de leer una página, la fila del cursor se vuelve a poner en rojo.
 
 **Orden alfabético:** carpetas primero; sin distinguir mayúsculas; los acentos cuentan como la letra sin acento y la
 ñ va entre la n y la o; un nombre que es el principio de otro va antes («Final Fantasy» < «Final Fantasy II»). Se
-compara lo que se ve (el nombre largo sin `.nes`), hasta 31 caracteres; con claves iguales manda el orden de la FAT.
+compara el nombre largo sin `.nes` ni `.fds` (la lista los enseña, pero el orden no los cuenta), hasta 31 caracteres; con claves iguales manda el orden de la FAT.
 - Al recorrer la carpeta, cada entrada deja su **clave** (32 bytes) en la PRG-RAM de las partidas, bancos 0-7, y la
   **posición del recorrido** antes de ella (12 bytes) en los bancos 9-11. Esa RAM está libre en el menú: la partida
   del último juego se guarda al arrancar y la del siguiente se vuelve a cargar desde la SD al lanzarlo (si el
   lanzamiento falla, la carpeta se vuelve a recorrer para rehacer las claves).
-- El índice (2 bytes por entrada) va en la imagen del OS (`$D4C0-$E4BF`) y se ordena con *heapsort*. Cada fila se lee
+- El índice (2 bytes por entrada) va en la imagen del OS (`$D500-$E4FF`) y se ordena con *heapsort*. Cada fila se lee
   directamente desde su posición guardada: una o dos lecturas de la SD.
 - Sin orden (orden de la FAT, como antes): si queda una partida sin guardar en la RAM o la carpeta tiene más de
   **2046** entradas.
@@ -555,7 +555,7 @@ Pendiente: CRC del juego.
 
 Reconocimiento (diseño en [docs/fds-diseno.md](../docs/fds-diseno.md)):
 
-- En el menú, los `.fds` salen sin la extensión, como los `.nes`. Con el cursor quieto, la fila 25 dice
+- En el menú, los `.fds` salen con su extensión, como los `.nes`. Con el cursor quieto, la fila 25 dice
   `Disco FDS  2 caras  ABC r0` (caras, código del juego y revisión del bloque 1; sin código si no son letras o cifras,
   como en los discos sin licencia), `Imagen FDS no válida` (el tamaño no es un múltiplo de 65 500 bytes, más la
   cabecera fwNES si la lleva, o falta el bloque 1) o `Disco FDS con carga propia`.
@@ -568,7 +568,7 @@ Reconocimiento (diseño en [docs/fds-diseno.md](../docs/fds-diseno.md)):
   `BIOS FDS desconocida`. La suma de la BIOS tarda ~1 s (CRC32 de
   4 en 4 bits: en la ROM del OS no cabe la tabla de 1 KiB).
 - Para hacer sitio, la ROM del OS crece a `$8000-$D3FF`; TRABAJO pasa a `$D400-$E3FF` y GRANDE a `$E400-$FAFF`
-  (y después, para el volumen por chip y el nombre que se desplaza, a `$8000-$D4BF`, `$D4C0-$E4BF` y `$E4C0-$FAFF`).
+  (y después, para el volumen por chip y el nombre que se desplaza, a `$8000-$D4BF`, `$D4C0-$E4BF` y `$E4C0-$FAFF`; y por último, para recordar el cursor tras un RESET, la repetición de las flechas y las extensiones en la lista, a `$8000-$D4FF`, `$D500-$E4FF` y `$E500-$FB3F`, con ESTADO en `$FB40`).
 
 Banco: `probar_os.py` prueba los nombres, la información y los mensajes con discos y BIOS sintéticos (datos propios
 con 4 bytes ajustados para dar el CRC32 que hace falta: ningún byte de Nintendo).
@@ -625,7 +625,7 @@ no guardada: nn») y se reintenta en el siguiente arranque o lanzamiento.
 se borra sin tocar la SD.
 
 **Dónde vive el código:** no cabe en la ROM del OS (le quedaban ~400 bytes). Va en el OS.BIN en el sitio de la zona
-de trabajo (`$D4C0`) y, al encender, antes de usar esa zona, se copia al banco 8 de la PRG-RAM, en `$7000-$7FFF`
+de trabajo (`$D500`) y, al encender, antes de usar esa zona, se copia al banco 8 de la PRG-RAM, en `$7000-$7FFF`
 (con pila: sobrevive a los resets); corre desde ahí con el banco 8 en la ventana `$6000`. Banco 8: `$6000` N8SV,
 `$6040` último juego, `$6120` N8OP (opciones), `$6180` N8FD, `$6200` N8BK, `$6300` lista de cambios, `$6600`
 búfer de un sector, `$6800` variables y `$7000` el código (detrás, la pantalla de opciones).
@@ -705,9 +705,19 @@ de etiqueta y valor (`vol_fila`).
   se llenó: `opc_idioma`, `opc_aviso` y `opc_color` están en la ROM (segmento `CODE` de `opciones.s`; corren con el
   overlay puesto), y la ROM creció hasta `$D4BF` (ver abajo). En la ROM también quedan `opc_cargar`, el salto,
   `pintar_fijos` (las filas 3, 5 y 27 según el diagnóstico) y la escritura del reg 137.
-- **Presupuesto de memoria (con el volumen por chip y el nombre que se desplaza):** ROM del OS (`$8000-$D4BF`): 25 bytes libres; FDSOVL (banco 8): 42
-  libres; GRANDE (`$E4C0-$FAFF`): 5 libres. La ROM ganó 192 bytes a costa de GRANDE (que sobraba): TRABAJO,
+- **Presupuesto de memoria (con el volumen por chip y el nombre que se desplaza):** ROM del OS (`$8000-$D4FF`): véase el mapa de `make`; FDSOVL (banco 8): 42
+  libres; GRANDE (`$E500-$FB3F`): 5 libres. La ROM ganó 192 bytes a costa de GRANDE (que sobraba): TRABAJO,
   el código del FDS en el archivo (`OVLF`) y GRANDE se movieron 192 bytes más arriba (`n8os.cfg`, `idioma.s: TRAB`).
+
+## Cursor tras un RESET y repetición de las flechas
+
+- Un RESET **en el menú** (TIPO_RESET, por ejemplo los resets seguidos del kit Lava) conserva la carpeta, la página y la fila del
+  cursor: `principal.s` las guarda cada fotograma en `ult_pagina` / `ult_fila` (ESTADO) y `leer_pagina` las deja dentro de la
+  carpeta si ya no caben (otra tarjeta). La vuelta de un juego (TIPO_VUELTA) sigue poniendo el cursor sobre el juego, o en la raíz arriba con
+  «Último juego tras RESET: No»; los resets que lleguen después en el menú conservan ese sitio.
+- Mantener una dirección repite a los 20 fotogramas y luego cada 4. `repetir` cuenta llamadas, y el OS no llama mientras lee la SD (cambio de
+  página, información del juego): para que soltar y volver a pulsar en ese tiempo cuente como pulsación nueva, la NMI hace `dir_min = dir_min AND botones`
+  en cada lectura del mando y `repetir` lo mira (y lo pone a `$FF`): si la dirección que se repetía se soltó, es una pulsación nueva.
 
 ## Idiomas (`src/idioma.s`, `herramientas/textos.py`, `textos.json`)
 
@@ -730,7 +740,7 @@ opción de Select+Start y se guarda en `N8OP` (bits 4-5 de las opciones).
   sectores por bloque y la suma de 16 bits de cada bloque) y los tres bloques (inglés, español y portugués), cada uno
   de `IDIOMA_SEC` sectores (5): 8192 bytes. El bloque *i* empieza en el sector 1 + *i* x `IDIOMA_SEC`.
 - **Carga (`idioma_cargar`):** abre `EDFC/LANG.BIN`, comprueba la cabecera (firma, formato, huella de ids y tamaño del
-  bloque: un `LANG.BIN` de otra versión del OS se rechaza), lee el bloque a la zona de trabajo (`TRABAJO`, `$D4C0`),
+  bloque: un `LANG.BIN` de otra versión del OS se rechaza), lee el bloque a la zona de trabajo (`TRABAJO`, `$D500`),
   comprueba la suma y solo entonces lo copia a la ranura. `idioma_cargado` (zona de estado, a cero al encender) dice qué
   hay en la ranura: 0, 1, 2 o `$FF` mientras se copia, así que un reset a mitad de la copia se arregla en el arranque
   siguiente.
@@ -748,8 +758,8 @@ opción de Select+Start y se guarda en `N8OP` (bits 4-5 de las opciones).
   «Raiz» y «(empty folder)»/…), con el cursor donde estaba.
 - **Fuente:** `ã õ â ê ô ç à Â` ocupan los códigos `$96-$9D` (`os.inc`: `C_at` ... `C_AC`). Los nombres de archivo con
   esas letras Latin-1 (`fat.s`: `latin1`) salen con ellas y se ordenan como la letra sin acento (`orden.s`).
-- **Presupuesto (con los textos de hoy):** ROM del OS (`$8000-$D4BF`): 25 bytes libres; FDSOVL (banco 8): 42 libres;
-  GRANDE (`$E4C0-$FAFF`): 5 libres; ranura: 2464 bytes (6 sin usar en el bloque más largo; la tabla de punteros llega a
+- **Presupuesto (con los textos de hoy):** ROM del OS (`$8000-$D4FF`): véase el mapa de `make`; FDSOVL (banco 8): 42 libres;
+  GRANDE (`$E500-$FB3F`): 5 libres; ranura: 2464 bytes (6 sin usar en el bloque más largo; la tabla de punteros llega a
   127 textos y hay 117).
 
 **Pruebas** (`probar_os.py`): las imágenes de SD llevan `EDFC/LANG.BIN`; las pruebas antiguas corren en español (el

@@ -38,7 +38,7 @@
         .import sd_iniciar, sd_error, sd_r1, sd_sdhc
         .import fat_montar, dir_abrir_raiz, dir_abrir_c, dir_siguiente, dir_guardar, dir_restaurar, ent_clus
         .import fat_error, fat_tipo, fat_spc, lfn_buf, lfn_val
-        .import lanzar, l_error, nombre_rbf, ultimo_juego
+        .import lanzar, l_error, nombre_rbf, ultimo_juego, ult_pagina, ult_fila
         .import partida_pendiente, pt_err, banco_marca, fds_pend, fds_copiar
         .import orden_ini, orden_clave, orden_fin, orden_k, orden_letra, ord_ok, orden_pos_ptr, orden_pos_traer
         .import orden_puesto
@@ -95,6 +95,9 @@ info_cnt:   .res 1              ; fotogramas que faltan para leer la informació
 info_borrar: .res 1             ; 1 = vaciar la fila 26 (el cursor se ha movido)
 rep_dir:    .res 1              ; dirección mantenida y fotogramas que lleva (repetición)
 rep_cnt:    .res 1
+dir_min:    .res 1              ; las direcciones que han estado pulsadas en TODAS las lecturas del mando desde la última vez que repetir
+                                ; miró (la NMI hace el AND; $FF = ninguna soltada). El OS puede estar bloqueado leyendo la SD varios
+                                ; fotogramas sin llamar a repetir: una dirección soltada y vuelta a pulsar en ese tiempo no cuenta como mantenida.
 sel_k:      .res 2              ; k (orden de la FAT) de la entrada del cursor (buscar_sel)
 cur_k:      .res 2              ; k donde hay que poner el cursor después de recorrer la carpeta
 cur_k_ok:   .res 1
@@ -124,7 +127,7 @@ esc_cnt:    .res 1              ; fotogramas hasta el siguiente paso
 pag_pos:    .res 12 * MAX_PAG   ; posición del recorrido al principio de cada página (fat.s: dir_guardar)
 filas_txt:  .res (FILAS + 3) * ANCHO    ; fila 0: cabecera (carpeta y página); 1-20: la lista; 21: información; 22: fila 27 de la pantalla
 filas_dir:  .res FILAS          ; $10 = la fila es una carpeta
-esc_buf:    .res LFN_MAX + 1    ; el nombre entero de la fila elegida (sin extensión, con «/» si es carpeta), para desplazarlo
+esc_buf:    .res LFN_MAX + 1    ; el nombre entero de la fila elegida (con extensión, y «/» si es carpeta), para desplazarlo
 corto_buf:  .res 14             ; nombre 8.3 como texto
 num_buf:    .res 8
 ruta_n:     .res 1              ; profundidad (0 = raíz)
@@ -152,6 +155,8 @@ RUTA_TAM = 1 + 4 * PROF + PROF + PROF + NOM * PROF      ; ruta_n ... ruta_nom, s
 .endmacro
 
 principal:
+        lda     #$FF
+        sta     dir_min
         lda     tipo_arranque           ; al encender: el código del FDS al banco 8, antes de usar la zona de trabajo
         bne     :+
         jsr     fds_copiar
@@ -216,7 +221,13 @@ principal:
 @no_frio2:
         lda     tipo_arranque           ; al volver de un juego: el cursor sobre él (su k en la carpeta)
         cmp     #TIPO_VUELTA
-        bne     @abrir
+        beq     @vuelta
+        lda     ult_pagina              ; un RESET en el menú: la carpeta (ruta_n) y la página y la fila del cursor que había
+        sta     pagina                  ; (leer_pagina deja la página y el cursor dentro de la carpeta si ya no caben)
+        lda     ult_fila
+        sta     fila_c
+        jmp     @abrir
+@vuelta:
         lda     opc_bits
         and     #%01000000
         beq     @vuelve
@@ -301,6 +312,10 @@ bucle:
         beq     @vb
         lda     filas_pend              ; ¿hay filas que subir en este fotograma? (el cursor espera)
         sta     pend_ini
+        lda     pagina                  ; dónde está el cursor, por si llega un RESET en el menú (principal: @no_frio2)
+        sta     ult_pagina
+        lda     fila_c
+        sta     ult_fila
         ldx     #2
         jsr     subir_filas
         lda     opc_bits                ; el mando en vivo, solo con el diagnóstico
@@ -427,7 +442,7 @@ esc_pinta:
         jmp     fila_ppu
 @fin:   rts
 
-; dir_ent = la entrada del cursor: si su nombre (sin extensión, con «/» si es carpeta) pasa de ANCHO letras, lo copia a
+; dir_ent = la entrada del cursor: si su nombre (con extensión, y «/» si es carpeta) pasa de ANCHO letras, lo copia a
 ; esc_buf y arma el desplazamiento. Si ya se desplaza (cualquier cambio de fila o de página lo para), lo deja como está.
 esc_preparar:
         lda     esc_act
@@ -556,7 +571,19 @@ entrada:
 
 ; Mantener una dirección: a los 20 fotogramas se repite cada 4 (como si se volviera a pulsar).
 repetir:
+        lda     dir_min                 ; ¿la dirección que se repetía se soltó en algún momento (aunque ahora esté pulsada)?
+        ldx     #$FF
+        stx     dir_min
+        and     rep_dir
+        cmp     rep_dir
+        beq     @sigue
+        lda     #0                      ; sí: una pulsación nueva (con sus 20 fotogramas de espera)
+        sta     rep_dir
         lda     botones
+        and     #%00001111
+        ora     nuevos
+        sta     nuevos
+@sigue: lda     botones
         and     #%00001111
         beq     @cero
         cmp     rep_dir
@@ -1097,7 +1124,12 @@ clave_ent:
         lda     entradas+1
         sta     ord_k+1
         jsr     nombre_src
-        lda     src
+        ldy     #11
+        lda     (dir_ent),y
+        and     #$10
+        bne     :+
+        jsr     quitar_nes              ; el orden compara el nombre sin «.nes» / «.fds» (lo que se ve en la lista lo lleva)
+:       lda     src
         sta     ord_src
         lda     src+1
         sta     ord_src+1
@@ -1373,7 +1405,7 @@ nombre_en_fila:
         bne     @r
 @fin:   rts
 
-; src = el nombre que se ve de la entrada dir_ent: el largo o el 8.3, sin «.nes» si es un archivo.
+; src = el nombre que se ve de la entrada dir_ent: el largo o el 8.3, entero (con su extensión).
 nombre_src:
         lda     lfn_val
         beq     @corto
@@ -1381,14 +1413,8 @@ nombre_src:
         sta     src
         lda     #>lfn_buf
         sta     src+1
-        jmp     @ext
-@corto: jsr     corto
-@ext:   ldy     #11
-        lda     (dir_ent),y
-        and     #$10
-        bne     @fin
-        jmp     quitar_nes
-@fin:   rts
+        rts
+@corto: jmp     corto
 
 ; Nombre 8.3 de dir_ent como texto en corto_buf (src apunta a él). Bits 3 y 4 del byte 12: base y extensión en
 ; minúsculas (así guarda Windows nombres como «zelda.nes» sin entrada larga).
@@ -1454,7 +1480,8 @@ car83:  cmp     #$20
 @raro:  lda     #'?'
 @ya:    rts
 
-; Quita «.nes» o «.fds» (en mayúsculas o minúsculas) del final del nombre de (src).
+; Quita «.nes» o «.fds» (en mayúsculas o minúsculas) del final del nombre de (src) (solo para la clave del orden: la lista
+; enseña el nombre entero).
 quitar_nes:
         ldy     #0
 @l:     lda     (src),y
@@ -2090,6 +2117,9 @@ nmi:    pha
         rol     botones
         dex
         bne     @b
+        lda     botones                 ; (repetir: ¿se soltó alguna dirección desde que miró?)
+        and     dir_min
+        sta     dir_min
 @sin_mando:
         inc     nmis
         bne     @fin
