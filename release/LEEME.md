@@ -69,7 +69,7 @@ first stable version.** New in v1.0.0:
 **ES**
 - Un **clon chino del EverDrive N8**, de NES o de Famicom. Probado y funcionando en: **EverDrive-N8 China
   Version** de NES (placa `V2.0 2025-1`, `WB211982`), **EverGenesis-N8** de Famicom (placa `V3.1 2024.07`),
-  **EverDrive-N8 Plus Low Power Consumption**, **EverDrive-N8 Plus KY** y **EverDrive-N8 Pro** (clon). Fotos en el
+  **EverDrive-N8 Plus Low Power Consumption**, **EverDrive-N8 Plus KY**, **EverDrive-N8 Pro** (clon) y **EverGenesis N8** azul de Famicom. Fotos en el
   README del repositorio. **No sirve para el EverDrive N8 PRO original de Krikzz** ni para su N8 original.
 - Una **microSD SDHC de 4 a 32 GB** (también vale una SDSC de 2 GB o menos). Las de 64 GB o más vienen en exFAT:
   sirven si se formatean en FAT32 (ver abajo), pero no hacen falta.
@@ -79,7 +79,7 @@ first stable version.** New in v1.0.0:
 **EN**
 - A **Chinese clone of the EverDrive N8**, NES or Famicom. Tested and working on: the NES **EverDrive-N8
   China Version** (board `V2.0 2025-1`, `WB211982`), the Famicom **EverGenesis-N8** (board `V3.1 2024.07`), the
-  **EverDrive-N8 Plus Low Power Consumption**, the **EverDrive-N8 Plus KY** and the **EverDrive-N8 Pro** (clone).
+  **EverDrive-N8 Plus Low Power Consumption**, the **EverDrive-N8 Plus KY**, the **EverDrive-N8 Pro** (clone) and the blue Famicom **EverGenesis N8**.
   Photos in the repository README. **It does not work on Krikzz's original EverDrive N8 PRO** or his original N8.
 - An **SDHC microSD card from 4 to 32 GB** (an SDSC card of 2 GB or less also works). Cards of 64 GB or more
   come formatted as exFAT: they work if formatted as FAT32 (see below), but they are not needed.

@@ -135,6 +135,24 @@ volume was calibrated with it).
 <b>EN</b> — Photo by orbitaretro, from the
 <a href="https://www.emu-land.net/forum/index.php?topic=70437">Emu-Land forum</a>.</sub>
 
+### EverGenesis N8 azul / blue (Famicom, «エバードライブN8プロ»)
+
+**ES** — Carcasa azul translúcida con la etiqueta «EverGenesis N8» y «EDN8»; placa con FPGA AGM AG16K y dos CPLD
+Altera MAX II. Probado en una famiclón Simba's Junior II (venía con el firmware de fábrica v1.24).
+
+**EN** — Translucent blue shell labelled "EverGenesis N8" and "EDN8"; board with an AGM AG16K FPGA and two Altera MAX II
+CPLDs. Tested on a Simba's Junior II famiclone (it came with the factory firmware v1.24).
+
+<p>
+<img src="docs/img/cartuchos/evergenesis-n8-azul-carcasa.jpg" alt="EverGenesis N8 azul, frente / blue, front" width="300">
+<img src="docs/img/cartuchos/evergenesis-n8-azul-placa.jpg" alt="EverGenesis N8 azul, placa / blue, board" width="300">
+</p>
+
+<sub><b>ES</b> — Fotos de <a href="https://github.com/Kert">Kert</a>, que lo probó en el
+<a href="https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/3">issue #3</a>. ·
+<b>EN</b> — Photos by <a href="https://github.com/Kert">Kert</a>, who tested it in
+<a href="https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/3">issue #3</a>.</sub>
+
 ## Instalación / Installation
 
 > **ES** — **No hace falta compilar nada.** Todo va en un zip de
