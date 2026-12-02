@@ -299,6 +299,7 @@ here**: you have to provide your own dump.
 | **◀ / ▶** | Página anterior / siguiente (21 entradas por página) |
 | **Select + ◀ / ▶** | Saltar a la letra anterior / siguiente |
 | **Select + Start** | Abrir las **Opciones** |
+| *Quieto sobre un nombre largo* | Tras 1 s el nombre se desplaza para verse entero |
 
 | En las Opciones | |
 |---|---|
@@ -337,6 +338,7 @@ here**: you have to provide your own dump.
 | **◀ / ▶** | Previous / next page (21 entries per page) |
 | **Select + ◀ / ▶** | Jump to the previous / next letter |
 | **Select + Start** | Open the **Options** |
+| *Stay on a long name* | After 1 s the name scrolls to show it in full |
 
 | In the Options | |
 |---|---|

@@ -1906,6 +1906,134 @@ m.correr(300_000, nmi_cada=9000)
 comprobar(fila_texto(m.pantalla(), FILA_INFO) in ('', tx('m9')) and v.apaga == 0, 'y el menú sigue vivo')
 v.quitar()
 
+# ------------------------------------------------------------------ nombre largo que se desplaza en la fila elegida
+N40 = 'E' * 10 + 'f' * 30                                   # 40 letras (el resto de la fila lleva «…»)
+N30 = 'A' * 10 + 'b' * 20                                   # 30 letras: cabe entero
+FOLD = 'Carpeta con un nombre muy largo para la prueba'      # 46 letras: «/» al final
+N40v, FOLDv = N40[:29] + '…', FOLD[:29] + '/'
+CORTOS = [f'Z{i:02d}.nes' for i in range(25)]                # que haya dos páginas
+img_sc = imagen('scroll.img', 32, True, [(N40 + '.nes', 16), (N30 + '.nes', 17), ('Corto.nes', 18)] + [(n, 20) for n in CORTOS])
+subprocess.run(['mmd', '-i', f'{img_sc}@@{8192 * 512}', f'::{FOLD}'], check=True)
+MAX_VB_ESC = []
+def roja(pan):
+    """El texto (desde la columna 1) de la fila elegida de la lista, o None si no hay una sola."""
+    r = [t[1:] for r_, t in filas_pan(pan, LISTA0, LISTA1) if r_]
+    return r[0] if len(r) == 1 else None
+def fotograma(m, n=1):
+    for _ in range(n):
+        m.correr(9000, nmi_cada=9000)
+def traza(m, fotogramas):
+    """Fotograma a fotograma: [(fotograma, texto de la fila roja)] cada vez que cambia."""
+    cambios = [(0, roja(m.pantalla()))]
+    for f in range(1, fotogramas + 1):
+        fotograma(m)
+        r = roja(m.pantalla())
+        if r != cambios[-1][1]:
+            cambios.append((f, r))
+    return cambios
+def ir_quieto(m, texto):
+    """ir_a_nombre, esperando antes a que la fila elegida esté como siempre (desplazada no se reconoce)."""
+    for _ in range(400):
+        pan = m.pantalla()
+        if roja(pan) in lista(pan):
+            break
+        fotograma(m)
+    return ir_a_nombre(m, texto)
+def ventanas(nombre, inicial):
+    """Lo que se ve en cada paso del desplazamiento: la fila de siempre y las ventanas de 30 letras hasta el final (sin los
+    espacios del final, que m.pantalla() quita)."""
+    return [inicial] + [nombre[k:k + 30].rstrip() for k in range(1, len(nombre) - 30 + 1)]
+for diag in (False, True):
+    m, _ = arrancar(img_sc, diag=diag)
+    m.correr(PASOS, nmi_cada=9000)
+    ir_a_nombre(m, N40v)
+    v = Vigilante(m)
+    fotograma(m, 15)                                      # (la información del juego sale a los 12 fotogramas quieto)
+    info = fila_texto(m.pantalla(), FILA_INFO)
+    tr = traza(m, 380)
+    lect = len(m.sd.lecturas)
+    esperado = ventanas(N40, N40v)
+    # primer ciclo: la fila de siempre, 10 ventanas, y la vuelta a la fila de siempre
+    textos = [r for _, r in tr]
+    comprobar(textos[:len(esperado) + 1] == esperado + [N40v] and tr[0][1] == N40v,
+              f'(diag={diag}) nombre de 40 letras: se desplaza una letra cada vez hasta ver el final («{esperado[-1]}») y vuelve a empezar: {textos[:4]}...')
+    pasos = [tr[k + 1][0] - tr[k][0] for k in range(1, len(esperado) - 1)]
+    comprobar(30 <= tr[1][0] <= 90 and all(7 <= d <= 9 for d in pasos),
+              f'(diag={diag}) tras casi 1 s quieto empieza (primer paso en el fotograma {tr[1][0]} desde que se mira) y avanza cada 8 fotogramas ({pasos})')
+    final = tr[len(esperado) - 1][0], tr[len(esperado)][0]
+    comprobar(80 <= final[1] - final[0] <= 100, f'(diag={diag}) con el final a la vista se queda unos 1,5 s ({final[1] - final[0]} fotogramas) y vuelve al principio')
+    comprobar(len(tr) > len(esperado) + 1 and tr[len(esperado) + 1][1] == esperado[1] and 50 <= tr[len(esperado) + 1][0] - tr[len(esperado)][0] <= 70,
+              f'(diag={diag}) y repite mientras el cursor siga ahí (segundo ciclo tras {tr[len(esperado) + 1][0] - tr[len(esperado)][0] if len(tr) > len(esperado) + 1 else "-"} fotogramas)')
+    comprobar(fila_texto(m.pantalla(), FILA_INFO) == info and info != '',
+              f'(diag={diag}) la fila de información (26) no cambia mientras el nombre se mueve («{info}»)')
+    # las lecturas de la SD solo son las del cursor quieto (mostrar_info), ninguna por paso
+    l1 = len(m.sd.lecturas)
+    fotograma(m, 200)
+    comprobar(len(m.sd.lecturas) == l1 and solo_lectura(m), f'(diag={diag}) desplazar no lee la tarjeta ni escribe en ella')
+    comprobar(v.fuera == 0 and v.max_ppu < 2000, f'(diag={diag}) el desplazamiento escribe en la PPU solo en el VBlank y dentro del presupuesto (máximo {v.max_ppu} ciclos tras la NMI)')
+    MAX_VB_ESC.append(v.max_ppu)
+    comprobar(v.apaga == 0, f'(diag={diag}) y no apaga la pantalla')
+    v.quitar()
+
+m, _ = arrancar(img_sc, diag=False)
+m.correr(PASOS, nmi_cada=9000)
+ir_quieto(m, N30)
+tr = traza(m, 300)
+comprobar(len(tr) == 1 and tr[0][1] == N30, 'un nombre de 30 letras cabe entero: la fila no se mueve nunca')
+ir_quieto(m, 'Corto')
+tr = traza(m, 300)
+comprobar(len(tr) == 1 and tr[0][1] == 'Corto', 'un nombre corto tampoco')
+ir_quieto(m, 'EDFC/')
+tr = traza(m, 200)
+comprobar(len(tr) == 1 and tr[0][1] == 'EDFC/', 'ni una carpeta de nombre corto')
+# la carpeta de nombre largo: la «/» va con el nombre y se ve al final
+ir_quieto(m, FOLDv)
+tr = traza(m, 400)
+esperado = ventanas(FOLD + '/', FOLDv)
+comprobar([r for _, r in tr][:len(esperado) + 1] == esperado + [FOLDv] and esperado[-1].endswith('/'),
+          f'una carpeta de nombre largo se desplaza igual y acaba en «{esperado[-1]}» (con su «/»)')
+# mover el cursor a mitad del desplazamiento: la fila vuelve a su texto de siempre y la nueva no se mueve
+ir_quieto(m, N40v)
+fotograma(m, 130)
+r = roja(m.pantalla())
+comprobar(r in ventanas(N40, N40v)[1:], f'a mitad del desplazamiento («{r}»)...')
+toca(m, 0x08)
+fotograma(m, 8)
+pan = m.pantalla()
+filas_n40 = [t[1:] for _, t in filas_pan(pan, LISTA0, LISTA1)]
+comprobar(N40v in filas_n40 and roja(pan) != N40v, '...mover el cursor: la fila vieja se repinta con su «…» (y deja de estar en rojo)')
+tr = traza(m, 200)
+comprobar(len(tr) == 1 and N40v in [t[1:] for _, t in filas_pan(m.pantalla(), LISTA0, LISTA1)], 'la fila vieja no vuelve a moverse y la nueva (más corta) tampoco')
+# cambio de página a mitad del desplazamiento
+ir_quieto(m, N40v)
+fotograma(m, 130)
+comprobar(roja(m.pantalla()) in ventanas(N40, N40v)[1:], 'a mitad del desplazamiento otra vez')
+pulsa(m, 0x01, 300_000)
+fotograma(m, 150)
+pan = m.pantalla()
+comprobar(cabecera(pan) == 'Raíz 2/2' and roja(pan) == lista(pan)[next(i for i, (r_, _) in enumerate(filas_pan(pan, LISTA0, LISTA1)) if r_)] and roja(pan) not in ventanas(N40, N40v),
+          f'cambiar de página lo para: la fila elegida es la de la página nueva («{roja(pan)}») y nada de la anterior se queda a medias')
+# abrir las opciones lo para: al volver, la fila está como siempre
+pulsa(m, 0x02, 300_000)
+ir_quieto(m, N40v)
+fotograma(m, 130)
+comprobar(roja(m.pantalla()) in ventanas(N40, N40v)[1:], 'a mitad del desplazamiento una tercera vez')
+sel_start(m)
+pulsa(m, 0x40, 400_000)
+pan = m.pantalla()
+comprobar('Opciones' not in pan and roja(pan) == N40v, f'abrir las opciones y volver: la fila elegida está como siempre («{roja(pan)}»)')
+# un mensaje en las filas 26-27 (A sobre algo que no es una ROM): se queda como está y el nombre ya no se mueve (el lanzador
+# fallido vuelve a leer la página)
+ir_quieto(m, N40v)
+fotograma(m, 130)
+lanzar(m)
+fotograma(m, 20)
+msj = (fila_texto(m.pantalla(), FILA_INFO), fila_texto(m.pantalla(), FILA_AYUDA))
+tr = traza(m, 200)
+comprobar(msj == (tx('m1'), tx('a1')) and (fila_texto(m.pantalla(), FILA_INFO), fila_texto(m.pantalla(), FILA_AYUDA)) == msj
+          and len(tr) == 1 and roja(m.pantalla()) == N40v,
+          f'un mensaje en las filas 26-27 («{msj[0]}» con su ayuda) no cambia mientras el cursor no se mueve, y la fila elegida queda como siempre')
+
 # ------------------------------------------------------------------ interfaz, bloque 2: ayuda de los errores y avisos que se van solos
 AYUDA_FIJA = tx('ayuda')
 AYUDAS = {n: (tx(f'm{n}'), tx(f'a{n}') if f'a{n}' in TEXTOS else None) for n in range(1, 27)}   # (texto del mensaje, ayuda de la fila 27)
@@ -2355,6 +2483,7 @@ for titulo, pan in volcados_idioma:
 print(f'máximos del VBlank en las opciones (ciclos tras la NMI, límite 2270): {max(MAX_VB3 + MAX_VB_VOL)}')
 print(f'máximos del VBlank con los idiomas (ciclos tras la NMI, límite 2270): {max(MAX_VB4)}')
 print(f'máximos del VBlank en estas pruebas (ciclos tras la NMI, límite 2270): {max(MAX_VB)}')
+print(f'máximos del VBlank con el nombre que se desplaza (ciclos tras la NMI, límite 2270): {max(MAX_VB_ESC)}')
 
 print('pantalla del caso FAT32:')
 m, ok = arrancar(img32)

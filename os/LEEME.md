@@ -267,6 +267,16 @@ Select+A es el reset del kit Lava).
   acentos latinos (à ö ç…) en la letra sin acento; lo demás, «?».
 - Sin nombre largo, el 8.3, con las minúsculas que marca Windows en el byte 12 (`zelda.nes`).
 - Sin la extensión `.nes`; las carpetas acaban en «/»; si no cabe en 30 columnas, «…» al final (29 letras y «…»).
+- **Nombre largo que se desplaza:** con el cursor quieto sobre una entrada cuyo nombre (sin extensión, con «/» si es
+  carpeta) pasa de 30 letras, la fila roja se desplaza para verse entero: 1 s quieto con el principio, una letra cada
+  8 fotogramas hasta ver el final, 1,5 s quieto y vuelta al principio (la fila tal como está, con su «…»), y vuelta a
+  empezar mientras el cursor siga ahí. Lo arma `mostrar_info` (`esc_preparar`: a los 12 fotogramas quieto relee la
+  entrada para la información del juego, y de ahí sale el nombre entero, hasta 64 letras, que se copia a `esc_buf`;
+  en una carpeta también se relee la entrada, que antes no hacía falta) y lo pinta `esc_pinta` en el bucle, por la
+  cola del VBlank: una sola fila de 30 letras, solo en un fotograma sin filas pendientes ni cambio del cursor y antes
+  de `cursor`. No hay lecturas de la tarjeta por paso. Mover el cursor, cambiar de página (`leer_pagina`) o abrir las
+  opciones lo para, y la fila vieja se repinta desde `filas_txt` como siempre; las filas 26 y 27 (mensajes, ayudas)
+  no se tocan. Al volver de las opciones no se reanuda hasta que el cursor se mueva.
 - No se listan «.», «..», lo oculto ni lo que empieza por punto (como los `._juego.nes` que deja macOS).
 
 **Cómo:** al entrar en una carpeta, el OS la recorre una vez con la pantalla apagada: cuenta las entradas y guarda
@@ -757,6 +767,9 @@ otra vez a la lista, que guarda los seis pasos con su suma, y la SD solo se lee)
 (VRC6 con el mapper 24 y el 26, VRC7, 5B, N163, MMC5), de uno sin chip (4) y de un disco FDS, al encender con la RAM con
 pila, con la suma de `+4` mal (todo calibrado), con la de `+14` mal (los seis toman `+4`: un `N8OP` de la v1.0.0) y con la RAM a
 cero; los dos «Último juego» (bits 1 y 6, independientes: la vuelta de un juego abre la raíz o su carpeta según el bit 6);
+el nombre largo que se desplaza (pausa de 1 s, una letra cada 8 fotogramas, 1,5 s con el final a la vista, vuelta y
+repetición; un nombre de 30 letras, uno corto y una carpeta; una carpeta de nombre largo acaba en «/»; mover el cursor,
+cambiar de página y abrir las opciones lo paran; sin lecturas de la SD por paso, solo en el VBlank y dentro del presupuesto);
 y el bloque «interfaz»: diagnóstico
 oculto de fábrica (y el error de la SD a la vista aun así), N8OP viejo o con la suma de las opciones mal, la opción
 que lo enseña y sobrevive a un reset, 20 filas por página con los bloques de 16 de la caché (saltos por letra incluidos),

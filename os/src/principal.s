@@ -48,6 +48,9 @@
         .importzp l_mapper
         .importzp dir_ent, dir_pos, clus
 
+ESC_ESPERA = 60                 ; fotogramas quieto con el nombre al principio antes de desplazarlo: 1 s
+ESC_PASO   = 8                  ; fotogramas por letra
+ESC_FINAL  = 90                 ; fotogramas quieto con el final a la vista: 1,5 s
 AVISO_FOT = 240                ; fotogramas que dura un aviso (M_GUARDADA, M_DISCO): 4 s
 FILA_AYU = FILAS + 2            ; fila de filas_txt para la fila 27 de la pantalla
 BLOQ    = 16                    ; entradas por bloque de la caché pag_pos (posición del recorrido al principio de cada uno)
@@ -112,11 +115,16 @@ opc_bits:   .res 1              ; opciones: bit 0 = diagnóstico a la vista (de 
                                 ; (0 inglés, 1 español, 2 portugués; el 3 no vale); bit 6 = 1: tras RESET en un juego, el menú
                                 ; abre la raíz con el cursor arriba (de fábrica, 0 = vuelve al juego) (opciones.s, idioma.s)
 diag_err:   .res 1              ; código del error de la tarjeta o de la FAT que se ve en la fila de la SD
+esc_act:    .res 1              ; 1 = el nombre de la fila elegida se desplaza (esc_pinta)
+esc_pos:    .res 1              ; letras que se ha desplazado ya (0 = la fila tal como está en filas_txt)
+esc_max:    .res 1              ; las que se desplaza en total (el nombre menos ANCHO letras)
+esc_cnt:    .res 1              ; fotogramas hasta el siguiente paso
 
         .segment "GRANDE"
 pag_pos:    .res 12 * MAX_PAG   ; posición del recorrido al principio de cada página (fat.s: dir_guardar)
 filas_txt:  .res (FILAS + 3) * ANCHO    ; fila 0: cabecera (carpeta y página); 1-20: la lista; 21: información; 22: fila 27 de la pantalla
 filas_dir:  .res FILAS          ; $10 = la fila es una carpeta
+esc_buf:    .res LFN_MAX + 1    ; el nombre entero de la fila elegida (sin extensión, con «/» si es carpeta), para desplazarlo
 corto_buf:  .res 14             ; nombre 8.3 como texto
 num_buf:    .res 8
 ruta_n:     .res 1              ; profundidad (0 = raíz)
@@ -301,7 +309,8 @@ bucle:
         lda     ayuda_msg               ; con la ayuda de un error en la fila 27, el mando en vivo espera
         bne     :+
         jsr     valores_vivos
-:       jsr     cursor
+:       jsr     esc_pinta               ; (el nombre largo de la fila elegida; el cursor solo escribe si se ha movido)
+        jsr     cursor
         jsr     sin_scroll
         jsr     entrada
         jsr     info_tick
@@ -354,6 +363,8 @@ fila_ppu:
         sta     ptr
         lda     txt_hi,x
         sta     ptr+1
+; Lo mismo con las 30 letras de (ptr) (X = la fila + 1; msk = el XOR).
+fila_ptr:
         lda     sub_hi,x
         pha
         lda     sub_lo,x
@@ -368,6 +379,89 @@ fila_ppu:
         cpy     #ANCHO
         bne     @t
         rts
+
+; Nombre largo de la fila elegida (en rojo): si pasa de ANCHO letras, tras 1 s quieto se desplaza una letra cada 8 fotogramas
+; hasta ver el final, se queda 1,5 s y vuelve al principio (la fila tal como está en filas_txt, con su «…»), y así mientras el
+; cursor siga ahí. esc_preparar (mostrar_info) lo arma; mover el cursor (info_tick), leer_pagina y las opciones lo paran. Solo escribe en un
+; fotograma sin filas pendientes ni cambio del cursor (el cursor y esta rutina no escriben a la vez), antes de `cursor`.
+esc_pinta:
+        lda     esc_act
+        beq     @fin
+        lda     pend_ini
+        ora     repintar
+        bne     @fin
+        lda     fila_c
+        cmp     sel_ant                 ; el cursor se acaba de mover: primero lo pinta él
+        bne     @fin
+        dec     esc_cnt
+        bne     @fin
+        ldy     #ESC_PASO
+        lda     esc_pos
+        cmp     esc_max
+        bcs     @vuelta
+        inc     esc_pos
+        lda     esc_pos
+        cmp     esc_max
+        bne     :+
+        ldy     #ESC_FINAL
+:       sty     esc_cnt
+        clc
+        lda     #<esc_buf
+        adc     esc_pos
+        sta     ptr
+        lda     #>esc_buf
+        adc     #0
+        sta     ptr+1
+        lda     #$80
+        sta     msk
+        ldx     fila_c
+        inx
+        jmp     fila_ptr
+@vuelta:
+        lda     #0
+        sta     esc_pos
+        lda     #ESC_ESPERA
+        sta     esc_cnt
+        lda     #$80
+        ldx     fila_c
+        jmp     fila_ppu
+@fin:   rts
+
+; dir_ent = la entrada del cursor: si su nombre (sin extensión, con «/» si es carpeta) pasa de ANCHO letras, lo copia a
+; esc_buf y arma el desplazamiento. Si ya se desplaza (cualquier cambio de fila o de página lo para), lo deja como está.
+esc_preparar:
+        lda     esc_act
+        bne     @fin
+        jsr     nombre_src
+        ldy     #0
+@c:     lda     (src),y
+        beq     @n
+        sta     esc_buf,y
+        iny
+        cpy     #LFN_MAX
+        bne     @c
+@n:     tya
+        tax                             ; X = las letras
+        ldy     #11
+        lda     (dir_ent),y
+        and     #$10
+        beq     @sin
+        lda     #'/'
+        sta     esc_buf,x
+        inx
+@sin:   cpx     #ANCHO + 1
+        bcc     @fin                    ; cabe entero: no hay nada que desplazar
+        txa
+        sec
+        sbc     #ANCHO
+        sta     esc_max
+        lda     #0
+        sta     esc_pos
+        lda     #ESC_ESPERA
+        sta     esc_cnt
+        lda     #1
+        sta     esc_act
+@fin:   rts
 
 ; Sube a la PPU hasta X filas de texto pendientes (filas_txt -> pantalla).
 subir_filas:
@@ -1046,6 +1140,8 @@ pos_pagina:
 
 ; Prepara el texto de la página `pagina` (filas_txt: cabecera y las 20 filas) y lo marca para subirlo. Deja el cursor dentro de la página.
 leer_pagina:
+        lda     #0
+        sta     esc_act
         lda     pagina
         cmp     paginas
         bcc     @pag
@@ -1436,7 +1532,9 @@ info_tick:
         dec     info_cnt
         bne     @fin
         jmp     mostrar_info
-@mov:   jsr     quitar_ayuda            ; el error (y su ayuda) se van al mover el cursor
+@mov:   lda     #0
+        sta     esc_act                 ; (y el nombre deja de desplazarse)
+        jsr     quitar_ayuda            ; el error (y su ayuda) se van al mover el cursor
         lda     pagina
         sta     info_pag
         lda     fila_c
@@ -1455,11 +1553,12 @@ mostrar_info:
         jsr     fila_blanca
         lda     filas_pag
         beq     @nada
+        jsr     buscar_sel              ; (la entrada también da el nombre entero para esc_preparar)
+        bcs     @nada
+        jsr     esc_preparar
         ldx     fila_c
         lda     filas_dir,x
-        bne     @nada                   ; carpeta: nada
-        jsr     buscar_sel
-        bcs     @nada
+        bne     @nada                   ; carpeta: nada más
         jsr     info_de_ent
 @nada:  jmp     subir_info
 
@@ -1889,6 +1988,8 @@ cargar_ultimo:
 ; Select+Start: la pantalla de opciones (opciones.s) corre en el banco 8, junto al código del FDS.
 OPC = $6120                     ; banco 8: "N8OP", +4 paso del FDS (0-8), +5 suma, +6 opciones, +7 suma + $A5, +8..+13 pasos de FDS, VRC6, VRC7, 5B, N163 y MMC5, +14 $5A + su suma
 opciones:
+        lda     #0
+        sta     esc_act
         jsr     banco_marca
         jmp     opc_pantalla
 
