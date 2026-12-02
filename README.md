@@ -168,9 +168,9 @@ MAX II CPLD.
 <img src="docs/img/cartuchos/n8-krikzz-v11-placa-dorso.jpg" alt="EverDrive N8 original de Krikzz, placa por la cara BACK SIDE / board, BACK SIDE" width="300">
 </p>
 
-<sub><b>ES</b> — Fotos de un miembro del grupo de Facebook que lo probó, en
+<sub><b>ES</b> — Fotos de Angel Maya Marcelo, que lo probó y lo contó en el grupo de Facebook, en
 <a href="https://www.facebook.com/groups/592467477571536/posts/3829041603914091/?comment_id=3829180850566833&amp;reply_comment_id=3829234110561507">este comentario</a>. ·
-<b>EN</b> — Photos by a member of the Facebook group who tested it, in
+<b>EN</b> — Photos by Angel Maya Marcelo, who tested it and reported it in the Facebook group, in
 <a href="https://www.facebook.com/groups/592467477571536/posts/3829041603914091/?comment_id=3829180850566833&amp;reply_comment_id=3829234110561507">this comment</a>.</sub>
 
 ## Instalación / Installation
