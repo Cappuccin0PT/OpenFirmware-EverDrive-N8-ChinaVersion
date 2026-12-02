@@ -299,7 +299,8 @@ def rom(prg16, chr8, mapper, byte6=0, trainer=False, semilla=1, cola=None):
     return cab + (bytes(range(256)) * 2 if trainer else b'') + bytes(prg) + chr_, bytes(prg), chr_
 
 maprout = bytearray([0xFF]) * 512
-for mp, r in ((0, 100), (4, 100), (1, 101), (219, 105), (254, 254), (16, 100), (157, 100), (159, 100)):
+for mp, r in ((0, 100), (4, 100), (1, 101), (219, 105), (254, 254), (16, 100), (157, 100), (159, 100),
+               (24, 100), (26, 100), (85, 100), (69, 100), (19, 100), (5, 100)):
     maprout[mp] = r
 (t / 'edfc/MAPROUT.BIN').write_bytes(maprout)
 rbf100 = bytes((i * 7 + 1) & 0xFF for i in range(51200))
@@ -1184,6 +1185,14 @@ comprobar(mk[:5] == b'N8FD\x01' and mk[18:21] == bytes([2, 16, sum(map(len, camb
           and int.from_bytes(mk[14:18], 'little') == len(FDS_F4),
           f'F4: marca N8FD en el banco 8 (2 caras, cabecera 16, {sum(map(len, cambios))} cambios, tamaño {len(FDS_F4)})')
 comprobar(solo_lectura(m) and estado(m, 'en_juego') == 1, 'F4: la SD solo se lee; marca en_juego puesta')
+comprobar(m.fpga.get(137) == 4, f'F4: reg 137 = 4 con el volumen de fábrica ({m.fpga.get(137)})')
+# el volumen del FDS es el primero de los seis: un N8OP con pasos distintos (FDS = 2) llega al reg 137 del disco
+m_v, _ = arrancar(img_f4, diag=False)
+m_v.prgram[0x10120:0x10130] = b'N8OP' + bytes([2, 2 + 0x5A, 0, 0xA5, 2, 5, 6, 7, 1, 3, (0x5A + 24) & 0xFF, 0])
+m_v.correr(PASOS, nmi_cada=9000)
+ir_a_nombre(m_v, 'Disco F4')
+ok_v = lanzar_f4(m_v)
+comprobar(ok_v and m_v.mapper == 254 and m_v.fpga.get(137) == 2, f'F4: un disco FDS (mapper 254) lleva el paso del FDS en el reg 137 ({m_v.fpga.get(137)})')
 
 # el juego escribe en el disco: un byte del PRG, una lectura cambiada reescrita entera y el final de la cara 2
 sram = m.prgrom
@@ -1226,113 +1235,6 @@ comprobar(not escrituras(m3) and m3.prgram[0x10180:0x10184] != b'N8FD' and 'Disc
           'F4: encender con la marca N8FD: se borra sin escribir en la SD')
 
 
-# ------------------------------------------------------------------ opciones: volumen del sonido de expansión
-# Pantalla de opciones (siete): fila de la etiqueta y del valor de cada una
-# (una fila en blanco entre opciones; las filas 24-25 son la descripción de la elegida y la 26-27 la ayuda)
-FILA_OPC = {'idioma': 6, 'volumen': 9, 'diag': 12, 'colores': 15, 'ultimo': 18, 'controles': 21, 'acerca': 22}
-VALOR_OPC = {'idioma': 7, 'volumen': 10, 'diag': 13, 'colores': 16, 'ultimo': 19}
-# filas en rojo cuando una opción es la elegida: su etiqueta y su valor (Controles y Acerca de no tienen)
-ROJO_OPC = {o: {FILA_OPC[o]} | ({VALOR_OPC[o]} if o in VALOR_OPC else set()) for o in FILA_OPC}
-# descripción de cada opción: sus textos de las filas 24 y 25 (None = fila vacía)
-DESC_OPC = {'idioma': (None, None), 'volumen': ('o_vn1', 'o_vn2'), 'diag': ('o_dn', None), 'colores': (None, None),
-            'ultimo': ('o_un', None), 'controles': ('o_pag', None), 'acerca': ('o_pag', None)}
-def desc_ok(pan, opcion, idioma='es'):
-    """Las filas 24 y 25 son la descripción de la opción (o están vacías)."""
-    a, b = DESC_OPC[opcion]
-    return fila_texto(pan, 24) == (tx(a, idioma).strip() if a else '') and fila_texto(pan, 25) == (tx(b, idioma).strip() if b else '')
-ORDEN_OPC = ['idioma', 'volumen', 'diag', 'colores', 'ultimo', 'controles', 'acerca']
-def fila_vol(pan):
-    return fila_texto(pan, VALOR_OPC['volumen'])
-def valor_opc(texto, ancho=None):
-    """El valor de una opción como lo pinta el OS: «◀ texto ▶» (flechas pegadas al valor; el resto de la fila, en blanco)."""
-    return '◀ ' + texto + ' ▶'
-def idi_txt(n):
-    return valor_opc(('English', 'Español', 'Português')[n], 10)
-def sino(v, idioma='es'):
-    return valor_opc(tx('o_si' if v else 'o_no', idioma), 4)
-def tema_txt(n, idioma='es'):
-    return valor_opc(tx(f'o_t{n}', idioma), 10)
-def vol_txt(paso):
-    v = paso - 4
-    return ('◀ ' + ('0' if v == 0 else f'{v:+d}') + ' ▶').ljust(8) + '█' * (paso + 1) + '-' * (8 - paso)
-def sel_start(m):
-    """Select y luego Select+Start, como lo pulsa una persona."""
-    m.pad = 0x20; m.correr(20_000, nmi_cada=9000)
-    m.pad = 0x30; m.correr(30_000, nmi_cada=9000)
-    m.pad = 0; m.correr(300_000, nmi_cada=9000)
-def opc_guardado(m):
-    r = m.prgram[0x10120:0x10126]
-    return bytes(r[:4]) == b'N8OP' and r[5] == (0x5A + r[4]) & 0xFF and r[4]
-def opc_bits_guardados(m):
-    """Las opciones del banco 8 ($6126 y su suma + $A5 en $6127): el valor si cuadran, None si no."""
-    r = m.prgram[0x10126:0x10128]
-    return r[0] if (r[0] + 0xA5) & 0xFF == r[1] else None
-m = menu3(img3, 'JUEGO.NES')
-pan0 = m.pantalla()
-sel_start(m)
-pan = m.pantalla()
-comprobar(m.mapper == 0xFF and 'Opciones' in pan and tx('o_vol') in pan and fila_vol(pan) == vol_txt(4)
-          and m.ppu_mask & 0x08 and 'Diagnóstico' in pan and m.rojas() == ROJO_OPC['idioma'] and desc_ok(pan, 'idioma'),
-          f'Select+Start: la pantalla de opciones, con el volumen calibrado («{fila_vol(pan)}»), el idioma (etiqueta y valor) en rojo y sin lanzar nada')
-toca(m, 0x04)                                 # abajo: Volumen (la primera es el idioma)
-m.correr(120_000, nmi_cada=9000)
-comprobar(m.rojas() == ROJO_OPC['volumen'] and desc_ok(m.pantalla(), 'volumen'), 'abajo: la opción elegida es Volumen (etiqueta y valor en rojo, con su descripción)')
-for _ in range(3):
-    toca(m, 0x01)
-comprobar(fila_vol(m.pantalla()) == vol_txt(7), f'▶ tres veces: +3 («{fila_vol(m.pantalla())}»)')
-for _ in range(3):
-    toca(m, 0x01)
-comprobar(fila_vol(m.pantalla()) == vol_txt(8), 'más ▶: se queda en +4')
-m.pad = 0x02
-m.correr(1_500_000, nmi_cada=9000)            # ◀ mantenido: se repite hasta -4
-m.pad = 0
-m.correr(30_000, nmi_cada=9000)
-comprobar(fila_vol(m.pantalla()) == vol_txt(0), f'◀ mantenido: se repite y se queda en -4 («{fila_vol(m.pantalla())}»)')
-toca(m, 0x01)
-pulsa(m, 0x40, 300_000)
-pan = m.pantalla()
-def lista_y_cabecera(pan):
-    return [l for l in pan.split('\n') if 3 <= int(l[:2]) <= 25]
-comprobar(lista_y_cabecera(pan) == lista_y_cabecera(pan0) and cursor_en(pan, 'JUEGO') and opc_guardado(m) == 1,
-          'B: vuelve a la lista igual que estaba (cursor incluido) y guarda el paso 1 (-3) en el banco 8 con firma y suma')
-comprobar(solo_lectura(m) and m.mapper == 0xFF, 'opciones: la SD solo se lee y no se lanza nada')
-ok = lanzar(m)
-comprobar(ok and m.mapper == 0 and m.fpga.get(137) == 1, f'al lanzar: reg 137 = 1 (-3) ({m.fpga.get(137)})')
-ram = bytearray(m.prgram)
-m2, ok2 = encender(bytes(m.sd.img), prgram=ram)
-sel_start(m2)
-comprobar(fila_vol(m2.pantalla()) == vol_txt(1), 'al encender (RAM con pila): las opciones muestran el paso guardado (-3)')
-pulsa(m2, 0x10, 300_000)
-comprobar(cursor_en(m2.pantalla(), 'JUEGO') and 'Opciones' not in m2.pantalla(), 'Start también vuelve a la lista')
-ok = lanzar(m2)
-comprobar(ok and m2.fpga.get(137) == 1, 'y el juego se lanza con el reg 137 = 1')
-ram[0x10125] ^= 0xFF
-m3, ok3 = encender(bytes(m.sd.img), prgram=ram)
-ok = lanzar(m3)
-comprobar(ok and m3.fpga.get(137) == 4, 'suma del banco 8 mal: volumen calibrado (reg 137 = 4)')
-m4, ok4 = encender(bytes(m.sd.img))
-ir_a_nombre(m4, 'JUEGO')
-ok = lanzar(m4)
-comprobar(ok and m4.fpga.get(137) == 4, 'RAM a cero: volumen calibrado (reg 137 = 4)')
-m = menu3(imagen3('e3frag.img', fragmentar=True), 'JUEGO.NES')
-ok = lanzar(m)
-m.correr(200_000, nmi_cada=9000)
-comprobar(not ok and 'RBF fragmentado en la SD' in m.pantalla() and not m.fpga_cfgs[m.n_cfg:],
-          'RBF fragmentado: aviso y el FPGA no se toca')
-
-# ROMs fragmentadas en la tarjeta: la copia va por tramos de clústeres seguidos (varias lecturas múltiples)
-img3f = imagen3('e3romfrag.img', fragmentar_roms=('JUEGO.NES', 'MMC3.NES', 'TRAINER.NES'))
-for nombre in ('JUEGO.NES', 'MMC3.NES', 'TRAINER.NES'):
-    _, prg, chr_ = dict(ROMS)[nombre]
-    m = menu3(img3f, nombre)
-    n18 = sum(1 for e in m.log[m.n_log:] if e[0] == 'SD_CMD18')
-    c0 = m.cpu.ciclos
-    ok = lanzar(m)
-    n18 = sum(1 for e in m.log[m.n_log:] if e[0] == 'SD_CMD18') - n18
-    comprobar(ok and bytes(m.prgrom[:len(prg)]) == prg and bytes(m.chr[:len(chr_)]) == chr_ and n18 >= 4,
-              f'{nombre} fragmentada: PRG y CHR iguales, {n18} lecturas múltiples (RBF + 3 tramos de la ROM)')
-
-# ------------------------------------------------------------------ interfaz: pantalla limpia, diagnóstico opcional, 20 filas, 30 letras
 sys.path.insert(0, str(RAIZ / 'os/herramientas'))
 import fuente as fuentemod
 
@@ -1396,6 +1298,204 @@ class Vigilante:
 def nombres_filas(pan, desde=LISTA0, hasta=LISTA1):
     return [t for _, t in filas_pan(pan, desde, hasta)]
 
+# ------------------------------------------------------------------ opciones: volumen del sonido de expansión
+def opc_abre():
+    m, _ = arrancar(img3, diag=False)
+    m.correr(PASOS, nmi_cada=9000)
+    sel_start(m)
+    return m
+def baja(m, n=1, tecla=0x04):
+    for _ in range(n):
+        toca(m, tecla)
+        m.correr(60_000, nmi_cada=9000)     # (el cambio de opción se reparte en cuatro fotogramas)
+    m.correr(60_000, nmi_cada=9000)
+def tema(m):
+    return list(m.pal[:3])
+# Pantalla de opciones (ocho): fila de la etiqueta y del valor de cada una
+# (una fila en blanco entre las cinco primeras; las filas 24-25 son la descripción de la elegida y la 26-27 la ayuda)
+FILA_OPC = {'idioma': 6, 'diag': 9, 'colores': 12, 'ultimo': 15, 'ultimo_reset': 18, 'volumen': 20, 'controles': 21, 'acerca': 22}
+VALOR_OPC = {'idioma': 7, 'diag': 10, 'colores': 13, 'ultimo': 16, 'ultimo_reset': 19}
+# filas en rojo cuando una opción es la elegida: su etiqueta y su valor (Volumen, Controles y Acerca de no tienen valor)
+ROJO_OPC = {o: {FILA_OPC[o]} | ({VALOR_OPC[o]} if o in VALOR_OPC else set()) for o in FILA_OPC}
+# descripción de cada opción: sus textos de las filas 24 y 25 (None = fila vacía)
+DESC_OPC = {'idioma': (None, None), 'diag': ('o_dn', None), 'colores': (None, None), 'ultimo': ('o_un', None),
+            'ultimo_reset': ('o_urn', None), 'volumen': ('o_vd1', 'o_pag'), 'controles': ('o_pag', None), 'acerca': ('o_pag', None)}
+def desc_ok(pan, opcion, idioma='es'):
+    """Las filas 24 y 25 son la descripción de la opción (o están vacías)."""
+    a, b = DESC_OPC[opcion]
+    return fila_texto(pan, 24) == (tx(a, idioma).strip() if a else '') and fila_texto(pan, 25) == (tx(b, idioma).strip() if b else '')
+ORDEN_OPC = ['idioma', 'diag', 'colores', 'ultimo', 'ultimo_reset', 'volumen', 'controles', 'acerca']
+# página de volumen: una fila por chip (7, 9, ... 17), el nombre fijo en seis columnas, el paso y la barra
+CHIPS = ('FDS', 'VRC6', 'VRC7', '5B', 'N163', 'MMC5')
+FILA_CHIP = [7 + 2 * c for c in range(6)]
+def valor_opc(texto, ancho=None):
+    """El valor de una opción como lo pinta el OS: «◀ texto ▶» (flechas pegadas al valor; el resto de la fila, en blanco)."""
+    return '◀ ' + texto + ' ▶'
+def idi_txt(n):
+    return valor_opc(('English', 'Español', 'Português')[n], 10)
+def sino(v, idioma='es'):
+    return valor_opc(tx('o_si' if v else 'o_no', idioma), 4)
+def tema_txt(n, idioma='es'):
+    return valor_opc(tx(f'o_t{n}', idioma), 10)
+def vol_txt(paso, chip=0):
+    """La fila de un chip en la página de volumen: «FDS   ◀ -2 ▶  ███------»."""
+    v = paso - 4
+    return CHIPS[chip].ljust(6) + ('◀ ' + ('0' if v == 0 else f'{v:+d}') + ' ▶').ljust(8) + '█' * (paso + 1) + '-' * (8 - paso)
+def fila_chip(pan, chip):
+    return fila_texto(pan, FILA_CHIP[chip])
+def vol_pagina_ok(pan, pasos, idioma='es'):
+    """Título, las seis filas con sus pasos, las dos notas y las dos ayudas de la página de volumen."""
+    return (fila_texto(pan, 4) == tx('o_vol', idioma) and all(fila_chip(pan, c) == vol_txt(pasos[c], c) for c in range(6))
+            and fila_texto(pan, 21) == tx('o_vp1', idioma) and fila_texto(pan, 22) == tx('o_vp2', idioma)
+            and fila_texto(pan, 26) == tx('o_a1', idioma) and fila_texto(pan, 27) == tx('o_a2', idioma))
+def sel_start(m):
+    """Select y luego Select+Start, como lo pulsa una persona."""
+    m.pad = 0x20; m.correr(20_000, nmi_cada=9000)
+    m.pad = 0x30; m.correr(30_000, nmi_cada=9000)
+    m.pad = 0; m.correr(300_000, nmi_cada=9000)
+def opc_guardado(m):
+    r = m.prgram[0x10120:0x10126]
+    return bytes(r[:4]) == b'N8OP' and r[5] == (0x5A + r[4]) & 0xFF and r[4]
+def opc_vols(m):
+    """Los seis pasos de N8OP +8..+13 (FDS, VRC6, VRC7, 5B, N163, MMC5) si cuadra la suma de +14 ($5A + los seis)."""
+    r = m.prgram[0x10128:0x10130]
+    return list(r[:6]) if (0x5A + sum(r[:6])) & 0xFF == r[6] else None
+def opc_bits_guardados(m):
+    """Las opciones del banco 8 ($6126 y su suma + $A5 en $6127): el valor si cuadran, None si no."""
+    r = m.prgram[0x10126:0x10128]
+    return r[0] if (r[0] + 0xA5) & 0xFF == r[1] else None
+# Juegos con chip de sonido de expansión (un mapper por chip; el 24 y el 26 son el VRC6) para ver el reg 137 de cada uno
+CHIP_ROMS = [('VRC6A.NES', 24, 1), ('VRC6B.NES', 26, 1), ('VRC7.NES', 85, 2), ('CINCOB.NES', 69, 3), ('N163.NES', 19, 4),
+             ('MMC5.NES', 5, 5)]                                   # (archivo, mapper, chip en vol_reg)
+def imagen_chips(nombre):
+    img = imagen3(nombre)
+    dest = f'{img}@@{8192 * 512}'
+    for n, mapper, _ in CHIP_ROMS:
+        f = t / 'tmp.bin'
+        f.write_bytes(rom(2, 1, mapper, semilla=mapper)[0])
+        subprocess.run(['mcopy', '-i', dest, str(f), f'::{n}'], check=True)
+    return img
+img_chips = imagen_chips('e3chips.img')
+def reg137(img, ram, nombre, n8op=None):
+    """Arranca con la RAM `ram`, lanza `nombre` y devuelve el reg 137 del FPGA (None si no se lanza)."""
+    m, _ = encender(bytes(img), prgram=ram)
+    if not ir_a_nombre(m, visto(nombre)):
+        return None
+    return m.fpga.get(137) if lanzar(m) else None
+
+m = menu3(img_chips, 'JUEGO.NES')
+pan0 = m.pantalla()
+sel_start(m)
+pan = m.pantalla()
+comprobar(m.mapper == 0xFF and 'Opciones' in pan and fila_texto(pan, FILA_OPC['volumen']) == tx('o_vol')
+          and m.ppu_mask & 0x08 and 'Diagnóstico' in pan and m.rojas() == ROJO_OPC['idioma'] and desc_ok(pan, 'idioma'),
+          'Select+Start: la pantalla de opciones, con Volumen entre las páginas, el idioma (etiqueta y valor) en rojo y sin lanzar nada')
+baja(m, 5)                                    # abajo cinco veces: Volumen (la primera es el idioma)
+comprobar(m.rojas() == ROJO_OPC['volumen'] and desc_ok(m.pantalla(), 'volumen') and fila_texto(m.pantalla(), VALOR_OPC['ultimo_reset']) == sino(1),
+          'abajo x5: la opción elegida es Volumen (sin valor, con «Un volumen por chip» y «Pulsa A para ver»)')
+v = Vigilante(m)
+toca(m, 0x80)
+m.correr(300_000, nmi_cada=9000)
+pan = m.pantalla()
+comprobar(vol_pagina_ok(pan, [4] * 6) and m.rojas() == {FILA_CHIP[0]} and m.ppu_mask & 0x08 and 'Opciones' not in pan,
+          'A sobre Volumen: la página con un volumen por chip (los seis calibrados), el primero entero en rojo, notas y ayudas')
+toca(m, 0x04)
+m.correr(300_000, nmi_cada=9000)
+comprobar(m.rojas() == {FILA_CHIP[1]} and fila_chip(m.pantalla(), 0) == vol_txt(4, 0), 'abajo: el VRC6 elegido (su fila entera en rojo; el FDS vuelve a blanco)')
+toca(m, 0x08)
+m.correr(300_000, nmi_cada=9000)
+toca(m, 0x08)
+m.correr(300_000, nmi_cada=9000)
+comprobar(m.rojas() == {FILA_CHIP[5]}, 'arriba desde el primero: da la vuelta al MMC5')
+toca(m, 0x04)
+m.correr(300_000, nmi_cada=9000)
+comprobar(m.rojas() == {FILA_CHIP[0]}, 'abajo desde el último: da la vuelta al FDS')
+for _ in range(3):
+    toca(m, 0x01)
+comprobar(fila_chip(m.pantalla(), 0) == vol_txt(7, 0) and fila_chip(m.pantalla(), 1) == vol_txt(4, 1), f'▶ tres veces en el FDS: +3 («{fila_chip(m.pantalla(), 0)}») y los demás no cambian')
+for _ in range(3):
+    toca(m, 0x01)
+comprobar(fila_chip(m.pantalla(), 0) == vol_txt(8, 0), 'más ▶: se queda en +4')
+m.pad = 0x02
+m.correr(1_500_000, nmi_cada=9000)            # ◀ mantenido: se repite hasta -4
+m.pad = 0
+m.correr(30_000, nmi_cada=9000)
+comprobar(fila_chip(m.pantalla(), 0) == vol_txt(0, 0), f'◀ mantenido: se repite y se queda en -4 («{fila_chip(m.pantalla(), 0)}»)')
+toca(m, 0x01)                                 # FDS: -3
+PASOS_CHIP = [1, 7, 0, 8, 2, 6]               # lo que se deja en cada chip: -3, +3, -4, +4, -2, +2
+for c in range(1, 6):
+    toca(m, 0x04)
+    m.correr(300_000, nmi_cada=9000)
+    for _ in range(abs(PASOS_CHIP[c] - 4)):
+        toca(m, 0x01 if PASOS_CHIP[c] > 4 else 0x02)
+    m.correr(30_000, nmi_cada=9000)
+pan = m.pantalla()
+comprobar(vol_pagina_ok(pan, PASOS_CHIP) and m.rojas() == {FILA_CHIP[5]}, f'cada chip con su paso (-3, +3, -4, +4, -2, +2): {[fila_chip(pan, c) for c in range(6)]}')
+comprobar(v.fuera == 0, f'la página de volumen escribe en la PPU solo en el VBlank (máximo {v.max_ppu} ciclos tras la NMI)')
+MAX_VB_VOL = [v.max_ppu]
+v.quitar()
+pulsa(m, 0x40, 300_000)
+pan = m.pantalla()
+comprobar('Opciones' in pan and m.rojas() == ROJO_OPC['volumen'] and desc_ok(pan, 'volumen') and tx('o_vol') == fila_texto(pan, FILA_OPC['volumen']),
+          'B: vuelve a las opciones con Volumen elegido (sin guardar todavía)')
+comprobar(opc_vols(m) is None or opc_vols(m) != PASOS_CHIP, 'y aún no se ha guardado nada')
+pulsa(m, 0x40, 300_000)
+pan = m.pantalla()
+def lista_y_cabecera(pan):
+    return [l for l in pan.split('\n') if 3 <= int(l[:2]) <= 25]
+comprobar(lista_y_cabecera(pan) == lista_y_cabecera(pan0) and cursor_en(pan, 'JUEGO') and opc_guardado(m) == 1 and opc_vols(m) == PASOS_CHIP,
+          'B otra vez: vuelve a la lista igual que estaba y guarda los seis pasos (N8OP +8..+13, suma en +14) y el del FDS en +4 con su suma')
+comprobar(solo_lectura(m) and m.mapper == 0xFF, 'opciones: la SD solo se lee y no se lanza nada')
+ok = lanzar(m)
+comprobar(ok and m.mapper == 0 and m.fpga.get(137) == 4, f'un juego sin chip (mapper 0): reg 137 = 4, el calibrado ({m.fpga.get(137)})')
+ram = bytearray(m.prgram)
+img_ch = bytes(m.sd.img)
+for nombre, mapper, chip in CHIP_ROMS:
+    r = reg137(img_ch, bytearray(ram), nombre)
+    comprobar(r == PASOS_CHIP[chip], f'{nombre} (mapper {mapper}): reg 137 = {PASOS_CHIP[chip]}, el paso del {CHIPS[chip]} ({r})')
+m2, ok2 = encender(img_ch, prgram=bytearray(ram))
+sel_start(m2)
+baja(m2, 5)
+toca(m2, 0x80)
+m2.correr(300_000, nmi_cada=9000)
+comprobar(vol_pagina_ok(m2.pantalla(), PASOS_CHIP), 'al encender (RAM con pila): la página de volumen muestra los seis pasos guardados')
+pulsa(m2, 0x10, 300_000)
+pulsa(m2, 0x10, 300_000)
+comprobar(cursor_en(m2.pantalla(), 'JUEGO') and 'Opciones' not in m2.pantalla(), 'Start también vuelve (de la página a las opciones y de ahí a la lista)')
+ram2 = bytearray(ram)
+ram2[0x10125] ^= 0xFF                         # la suma del +4 mal: nada vale
+comprobar(reg137(img_ch, ram2, 'VRC6A.NES') == 4, 'suma de +4 mal: volumen calibrado en todos (reg 137 = 4)')
+ram2 = bytearray(ram)
+ram2[0x1012E] ^= 0xFF                         # la suma de +14 mal: vale el +4 para los seis (como un N8OP de la v1.0.0)
+comprobar(reg137(img_ch, ram2, 'N163.NES') == PASOS_CHIP[0] and reg137(img_ch, ram2, 'MMC5.NES') == PASOS_CHIP[0],
+          'suma de +14 mal: los seis chips toman el paso de +4 (migración de un N8OP de la v1.0.0)')
+ram2 = bytearray(ram)
+ram2[0x1012B] = 9                             # un paso fuera de 0-8 (con la suma al día)
+ram2[0x1012E] = (0x5A + sum(ram2[0x10128:0x1012E])) & 0xFF
+comprobar(reg137(img_ch, ram2, 'CINCOB.NES') == PASOS_CHIP[0], 'un paso mayor que 8: no se fía de los seis y usa el de +4')
+m4, ok4 = encender(img_ch)
+ir_a_nombre(m4, 'VRC6A')
+ok = lanzar(m4)
+comprobar(ok and m4.fpga.get(137) == 4, 'RAM a cero: volumen calibrado (reg 137 = 4)')
+m = menu3(imagen3('e3frag.img', fragmentar=True), 'JUEGO.NES')
+ok = lanzar(m)
+m.correr(200_000, nmi_cada=9000)
+comprobar(not ok and 'RBF fragmentado en la SD' in m.pantalla() and not m.fpga_cfgs[m.n_cfg:],
+          'RBF fragmentado: aviso y el FPGA no se toca')
+
+# ROMs fragmentadas en la tarjeta: la copia va por tramos de clústeres seguidos (varias lecturas múltiples)
+img3f = imagen3('e3romfrag.img', fragmentar_roms=('JUEGO.NES', 'MMC3.NES', 'TRAINER.NES'))
+for nombre in ('JUEGO.NES', 'MMC3.NES', 'TRAINER.NES'):
+    _, prg, chr_ = dict(ROMS)[nombre]
+    m = menu3(img3f, nombre)
+    n18 = sum(1 for e in m.log[m.n_log:] if e[0] == 'SD_CMD18')
+    c0 = m.cpu.ciclos
+    ok = lanzar(m)
+    n18 = sum(1 for e in m.log[m.n_log:] if e[0] == 'SD_CMD18') - n18
+    comprobar(ok and bytes(m.prgrom[:len(prg)]) == prg and bytes(m.chr[:len(chr_)]) == chr_ and n18 >= 4,
+              f'{nombre} fragmentada: PRG y CHR iguales, {n18} lecturas múltiples (RBF + 3 tramos de la ROM)')
+
+# ------------------------------------------------------------------ interfaz: pantalla limpia, diagnóstico opcional, 20 filas, 30 letras
 # --- de fábrica: inglés (sin N8OP) y pantalla limpia
 m, ok = arrancar(img3, diag=False, idioma=0)
 m.correr(PASOS, nmi_cada=9000)
@@ -1441,24 +1541,36 @@ comprobar('SD: error 01 R1=FF' in fila_texto(p3, 5) and 'Mando' not in p3 and fi
 comprobar(estado(m3, 'idioma_cargado') == 0, 'sin tarjeta no se puede leer LANG.BIN: la ranura sigue en inglés')
 
 # --- N8OP: el volumen vale aunque no estén las opciones; las opciones solo con su suma
-def con_n8op(volumen, bits=None, suma=None):
+def con_n8op(volumen, bits=None, suma=None, pasos=None, suma_pasos=None):
+    """N8OP en el banco 8 (+4 volumen, +6 opciones, +8..+13 los seis pasos, +14 su suma) y el menú ya arrancado."""
     m, _ = arrancar(img3, diag=False, idioma=0)
     n = bytearray(b'N8OP') + bytes([volumen, (volumen + 0x5A) & 0xFF])
     if bits is not None:
         n += bytes([bits, (bits + 0xA5) & 0xFF if suma is None else suma])
+    if pasos is not None:
+        n += bytes(8 - len(n)) if len(n) < 8 else b''
+        n += bytes(pasos) + bytes([(0x5A + sum(pasos)) & 0xFF if suma_pasos is None else suma_pasos])
     m.prgram[0x10120:0x10120 + len(n)] = n
     m.correr(PASOS, nmi_cada=9000)
     return m
 vol_dir = etiquetas['vol_reg']
+def vols(m):
+    return list(m.ram[vol_dir:vol_dir + 6])
 m = con_n8op(6)
-comprobar(m.ram[vol_dir] == 6 and fila_texto(m.pantalla(), 3) == '', 'N8OP viejo (sin opciones): el volumen vale (6) y el diagnóstico queda oculto')
+comprobar(vols(m) == [6] * 6 and fila_texto(m.pantalla(), 3) == '', 'N8OP viejo (sin opciones): el volumen vale (6) para los seis chips y el diagnóstico queda oculto')
+m = con_n8op(2, bits=0, pasos=[1, 2, 3, 4, 5, 6])
+comprobar(vols(m) == [1, 2, 3, 4, 5, 6], 'N8OP con los seis pasos (+8..+13) y su suma: cada chip el suyo (el +4 no cuenta)')
+m = con_n8op(2, bits=0, pasos=[1, 2, 3, 4, 5, 6], suma_pasos=0)
+comprobar(vols(m) == [2] * 6, 'N8OP con la suma de los seis pasos mal: los seis toman el de +4 (migración de la v1.0.0)')
+m = con_n8op(2, bits=0, pasos=[1, 2, 3, 4, 9, 6])
+comprobar(vols(m) == [2] * 6, 'N8OP con un paso mayor que 8: los seis toman el de +4')
 m = con_n8op(7, bits=1 | 0x10, suma=0)
-comprobar(m.ram[vol_dir] == 7 and fila_texto(m.pantalla(), 3) == '' and fila_texto(m.pantalla(), FILA_AYUDA) == tx('ayuda', 'en'),
+comprobar(vols(m) == [7] * 6 and fila_texto(m.pantalla(), 3) == '' and fila_texto(m.pantalla(), FILA_AYUDA) == tx('ayuda', 'en'),
           'N8OP con la suma de las opciones mal: diagnóstico oculto, idioma inglés, volumen bien')
 m = con_n8op(2, bits=1)
-comprobar(m.ram[vol_dir] == 2 and 'Boot: power-on' in m.pantalla() and 'Pad:' in m.pantalla(), 'N8OP con diagnóstico = 1 y su suma: se ve (en inglés: los bits 4-5 son 0)')
+comprobar(vols(m) == [2] * 6 and 'Boot: power-on' in m.pantalla() and 'Pad:' in m.pantalla(), 'N8OP con diagnóstico = 1 y su suma: se ve (en inglés: los bits 4-5 son 0)')
 m = con_n8op(3, bits=0)
-comprobar(m.ram[vol_dir] == 3 and fila_texto(m.pantalla(), 3) == '', 'N8OP con diagnóstico = 0: oculto')
+comprobar(vols(m) == [3] * 6 and fila_texto(m.pantalla(), 3) == '', 'N8OP con diagnóstico = 0: oculto')
 m = con_n8op(4, bits=0x30)
 comprobar(estado(m, 'idioma_cargado') == 0 and fila_texto(m.pantalla(), FILA_AYUDA) == tx('ayuda', 'en'),
           'N8OP con el idioma 3 (que no existe): inglés')
@@ -1474,18 +1586,17 @@ pan = m.pantalla()
 comprobar('Opciones' in pan and fila_texto(pan, VALOR_OPC['diag']) == sino(0) and m.rojas() == ROJO_OPC['idioma'],
           f'opciones: Diagnóstico «{fila_texto(pan, VALOR_OPC["diag"])}», elegido el idioma (rojo)')
 toca(m, 0x04)
-toca(m, 0x04)
 m.correr(150_000, nmi_cada=9000)
-comprobar(m.rojas() == ROJO_OPC['diag'], 'abajo dos veces: la opción elegida (en rojo) es Diagnóstico')
+comprobar(m.rojas() == ROJO_OPC['diag'], 'abajo: la opción elegida (en rojo) es Diagnóstico')
 toca(m, 0x01)
 m.correr(60_000, nmi_cada=9000)
-comprobar(fila_texto(m.pantalla(), VALOR_OPC['diag']) == sino(1) and fila_vol(m.pantalla()) == vol_txt(4), 'derecha: Sí (y el volumen no cambia)')
+comprobar(fila_texto(m.pantalla(), VALOR_OPC['diag']) == sino(1) and fila_texto(m.pantalla(), FILA_OPC['volumen']) == tx('o_vol'), 'derecha: Sí')
 comprobar(v.fuera == 0, f'la pantalla de opciones escribe en la PPU solo en el VBlank (máximo {v.max_ppu} ciclos tras la NMI)')
 v.quitar()
 pulsa(m, 0x40, 400_000)
 pan = m.pantalla()
 comprobar('Inicio: encendido' in pan and 'SD: SDHC FAT32' in pan and 'Mando:' in pan and 'Opciones' not in pan
-          and fila_texto(pan, FILA_AYUDA).startswith('Mando:') and opc_bits_guardados(m) == 1 | LB and opc_guardado(m) == 4
+          and fila_texto(pan, FILA_AYUDA).startswith('Mando:') and opc_bits_guardados(m) == 1 | LB and opc_guardado(m) == 4 and opc_vols(m) == [4] * 6
           and nombres_filas(pan, 6, 25) == nombres_filas(pan0, 6, 25) and cursor_en(pan, 'EDFC/'),
           'B: el diagnóstico aparece (arranque, contadores, SD, mando en vivo), la ayuda cede la fila 27, la lista sigue igual y se guarda')
 comprobar(re.search(r'010000$', fila_texto(pan, 3)) is not None, f'contadores (entradas, resets y vueltas, en hexadecimal) en las columnas 25-30: «{fila_texto(pan, 3)}»')
@@ -1498,9 +1609,8 @@ m.correr(PASOS, nmi_cada=9000)
 comprobar('Inicio: reset' in m.pantalla() and fila_texto(m.pantalla(), FILA_AYUDA).startswith('Mando:'), 'tras un reset el diagnóstico sigue a la vista (guardado en el banco 8)')
 sel_start(m)
 toca(m, 0x04)
-toca(m, 0x04)
 m.correr(150_000, nmi_cada=9000)
-comprobar(m.rojas() == ROJO_OPC['diag'], 'abajo dos veces: la opción elegida es Diagnóstico')
+comprobar(m.rojas() == ROJO_OPC['diag'], 'abajo: la opción elegida es Diagnóstico')
 toca(m, 0x02)
 m.correr(60_000, nmi_cada=9000)
 pulsa(m, 0x10, 400_000)
@@ -1518,18 +1628,6 @@ comprobar(list(m.pal[:3]) == TEMAS[0], 'N8OP con la suma de las opciones mal: co
 m = con_n8op(5)
 comprobar(list(m.pal[:3]) == TEMAS[0] and cursor_en(m.pantalla(), 'EDFC/'), 'N8OP viejo (sin opciones): clásico y último juego en Sí')
 
-def opc_abre():
-    m, _ = arrancar(img3, diag=False)
-    m.correr(PASOS, nmi_cada=9000)
-    sel_start(m)
-    return m
-def baja(m, n=1, tecla=0x04):
-    for _ in range(n):
-        toca(m, tecla)
-        m.correr(60_000, nmi_cada=9000)     # (el cambio de opción se reparte en cuatro fotogramas)
-    m.correr(60_000, nmi_cada=9000)
-def tema(m):
-    return list(m.pal[:3])
 volcados_b3 = []
 MAX_VB3 = []
 m = opc_abre()
@@ -1537,12 +1635,13 @@ v = Vigilante(m)
 pan = m.pantalla()
 volcados_b3.append(('pantalla de opciones (de fábrica)', pan))
 comprobar([fila_texto(pan, r) for r in (4,) + tuple(FILA_OPC[o] for o in ORDEN_OPC)] ==
-          [tx(i) for i in ('o_tit', 'o_idi', 'o_vol', 'o_dia', 'o_col', 'o_ult', 'o_ctl', 'o_acd')]
+          [tx(i) for i in ('o_tit', 'o_idi', 'o_dia', 'o_col', 'o_ule', 'o_ulr', 'o_vol', 'o_ctl', 'o_acd')]
           and fila_texto(pan, VALOR_OPC['idioma']) == idi_txt(1) and fila_texto(pan, VALOR_OPC['colores']) == tema_txt(0)
-          and fila_texto(pan, VALOR_OPC['ultimo']) == sino(1) and fila_texto(pan, VALOR_OPC['diag']) == sino(0)
-          and fila_vol(pan) == vol_txt(4) and m.rojas() == ROJO_OPC['idioma'] and tema(m) == TEMAS[0]
-          and all(fila_texto(pan, r) == '' for r in (8, 11, 14, 17, 20, 23)) and desc_ok(pan, 'idioma'),
-          'opciones: siete opciones con sus valores (Español, Clásico, Último juego Sí, Diagnóstico No), filas en blanco entre ellas, la primera (etiqueta y valor) en rojo y la paleta clásica')
+          and fila_texto(pan, VALOR_OPC['ultimo']) == sino(1) and fila_texto(pan, VALOR_OPC['ultimo_reset']) == sino(1)
+          and fila_texto(pan, VALOR_OPC['diag']) == sino(0)
+          and m.rojas() == ROJO_OPC['idioma'] and tema(m) == TEMAS[0]
+          and all(fila_texto(pan, r) == '' for r in (8, 11, 14, 17, 23)) and desc_ok(pan, 'idioma'),
+          'opciones: ocho opciones con sus valores (Español, Diagnóstico No, Clásico, Último juego al encender Sí y tras RESET Sí), filas en blanco entre ellas, Volumen, Controles y Acerca de sin valor, la primera (etiqueta y valor) en rojo y la paleta clásica')
 anchos = [len(l[3:]) for l in pan.split('\n')]
 comprobar(max(anchos) <= 30 + 1, f'la pantalla de opciones cabe en 30 columnas (máx. {max(anchos)})')
 pila_sel = []
@@ -1551,14 +1650,14 @@ for o in ORDEN_OPC[1:]:
     baja(m)
     pila_sel.append(m.rojas() == ROJO_OPC[o])
     desc_sel.append(desc_ok(m.pantalla(), o))
-comprobar(all(pila_sel), f'abajo recorre las siete opciones, con la etiqueta y el valor de la elegida en rojo y las demás en blanco ({pila_sel})')
+comprobar(all(pila_sel), f'abajo recorre las ocho opciones, con la etiqueta y el valor de la elegida en rojo y las demás en blanco ({pila_sel})')
 comprobar(all(desc_sel), f'y cada una enseña su descripción en las filas 24-25 ({desc_sel})')
 baja(m)
 comprobar(m.rojas() == ROJO_OPC['idioma'] and desc_ok(m.pantalla(), 'idioma'), 'abajo desde la última: da la vuelta a la primera')
 baja(m, 1, 0x08)
 comprobar(m.rojas() == ROJO_OPC['acerca'] and desc_ok(m.pantalla(), 'acerca'), 'arriba desde la primera: da la vuelta a la última')
-baja(m, 3, 0x08)
-comprobar(m.rojas() == ROJO_OPC['colores'] and desc_ok(m.pantalla(), 'colores'), 'arriba x3: Colores')
+baja(m, 5, 0x08)
+comprobar(m.rojas() == ROJO_OPC['colores'] and desc_ok(m.pantalla(), 'colores'), 'arriba x5: Colores')
 nombres = []
 for esperado in (1, 2, 3, 0):
     baja(m, 1, 0x01)
@@ -1576,19 +1675,28 @@ comprobar(m.rojas() == ROJO_OPC['ultimo'] and fila_texto(m.pantalla(), VALOR_OPC
 baja(m, 1, 0x02)
 comprobar(fila_texto(m.pantalla(), VALOR_OPC['ultimo']) == sino(0), 'Último juego ◀ otra vez: se queda en No')
 baja(m, 1, 0x01)
-comprobar(fila_texto(m.pantalla(), VALOR_OPC['ultimo']) == sino(1), 'Último juego ▶: Sí')
+comprobar(fila_texto(m.pantalla(), VALOR_OPC['ultimo']) == sino(1) and fila_texto(m.pantalla(), VALOR_OPC['ultimo_reset']) == sino(1), 'Último juego ▶: Sí (y el de tras RESET no cambia)')
 baja(m, 1, 0x02)
-baja(m, 2, 0x08)
+baja(m)
+comprobar(m.rojas() == ROJO_OPC['ultimo_reset'] and desc_ok(m.pantalla(), 'ultimo_reset') and fila_texto(m.pantalla(), VALOR_OPC['ultimo_reset']) == sino(1),
+          'abajo: Último juego tras RESET (en rojo, con su descripción), todavía en Sí')
+baja(m, 1, 0x02)
+comprobar(fila_texto(m.pantalla(), VALOR_OPC['ultimo_reset']) == sino(0) and fila_texto(m.pantalla(), VALOR_OPC['ultimo']) == sino(0), 'tras RESET ◀: No (el de al encender sigue en No)')
+baja(m, 1, 0x01)
+comprobar(fila_texto(m.pantalla(), VALOR_OPC['ultimo_reset']) == sino(1) and fila_texto(m.pantalla(), VALOR_OPC['ultimo']) == sino(0), 'tras RESET ▶: Sí (sin tocar el de al encender)')
+baja(m, 1, 0x02)
+baja(m, 3, 0x08)
 baja(m, 1, 0x01)
 comprobar(m.rojas() == ROJO_OPC['diag'] and fila_texto(m.pantalla(), VALOR_OPC['diag']) == sino(1) and fila_texto(m.pantalla(), VALOR_OPC['colores']) == tema_txt(1)
-          and fila_texto(m.pantalla(), VALOR_OPC['ultimo']) == sino(0) and fila_texto(m.pantalla(), VALOR_OPC['idioma']) == idi_txt(1),
-          'Diagnóstico ▶: Sí; los demás valores intactos (Azul, Último No, Español)')
+          and fila_texto(m.pantalla(), VALOR_OPC['ultimo']) == sino(0) and fila_texto(m.pantalla(), VALOR_OPC['ultimo_reset']) == sino(0)
+          and fila_texto(m.pantalla(), VALOR_OPC['idioma']) == idi_txt(1),
+          'Diagnóstico ▶: Sí; los demás valores intactos (Azul, Último al encender No, tras RESET No, Español)')
 comprobar(v.fuera == 0, f'cambiar de opción y de valor escribe en la PPU solo en el VBlank (máximo {v.max_ppu} ciclos tras la NMI; límite 2270)')
 MAX_VB3.append(v.max_ppu)
 v.quitar()
 pulsa(m, 0x40, 400_000)
-comprobar(opc_bits_guardados(m) == 1 | 2 | 4 | LB and opc_guardado(m) == 4 and tema(m) == TEMAS[1],
-          f'B: guardado en N8OP +6 = diagnóstico | no-último | azul | español = {1 | 2 | 4 | LB} (guardado: {opc_bits_guardados(m)})')
+comprobar(opc_bits_guardados(m) == 1 | 2 | 4 | 0x40 | LB and opc_guardado(m) == 4 and opc_vols(m) == [4] * 6 and tema(m) == TEMAS[1],
+          f'B: guardado en N8OP +6 = diagnóstico | no-último al encender | azul | no-último tras RESET | español = {1 | 2 | 4 | 0x40 | LB} (guardado: {opc_bits_guardados(m)})')
 comprobar('Inicio:' in m.pantalla() and tema(m) == TEMAS[1], 'la lista vuelve con el diagnóstico y los colores azules')
 m.cpu.reset()
 m.correr(PASOS, nmi_cada=9000)
@@ -1596,7 +1704,7 @@ comprobar('Inicio: reset' in m.pantalla() and tema(m) == TEMAS[1] and list(m.pal
 sel_start(m)
 pan = m.pantalla()
 comprobar(fila_texto(pan, VALOR_OPC['colores']) == tema_txt(1) and fila_texto(pan, VALOR_OPC['ultimo']) == sino(0) and fila_texto(pan, VALOR_OPC['diag']) == sino(1)
-          and fila_texto(pan, VALOR_OPC['idioma']) == idi_txt(1),
+          and fila_texto(pan, VALOR_OPC['ultimo_reset']) == sino(0) and fila_texto(pan, VALOR_OPC['idioma']) == idi_txt(1),
           'al reabrir las opciones tras el reset, los valores guardados (con el idioma)')
 pulsa(m, 0x40, 300_000)
 
@@ -1605,11 +1713,11 @@ m, _ = arrancar(img3, diag=False)
 m.correr(PASOS, nmi_cada=9000)
 ir_a_nombre(m, 'JUEGO')
 sel_start(m)
-baja(m, 4)
+baja(m, 3)
 baja(m, 1, 0x02)
 pulsa(m, 0x10, 300_000)
 ok = lanzar(m)
-comprobar(ok and opc_bits_guardados(m) == 2 | LB, 'Último juego = No (N8OP +6 = 2 | idioma) y el juego se lanza')
+comprobar(ok and opc_bits_guardados(m) == 2 | LB, 'Último juego al encender = No (N8OP +6 = 2 | idioma) y el juego se lanza')
 ram = bytearray(m.prgram)
 ram_si = bytearray(ram)
 ram_si[0x10126] = LB
@@ -1620,7 +1728,56 @@ comprobar(cabecera(pan) == 'Raíz 1/1' and cursor_en(pan, 'EDFC/'), 'al encender
 m3, _ = encender(bytes(m.sd.img), prgram=ram_si)
 comprobar(cursor_en(m3.pantalla(), 'JUEGO'), 'con Último = Sí (mismo N8OP con el bit a 0): el cursor sobre el último juego')
 pan = volver(m)
-comprobar(cursor_en(pan, 'JUEGO') and opc_bits_guardados(m) == 2 | LB, 'Último = No: la vuelta de un juego sigue poniendo el cursor sobre él')
+comprobar(cursor_en(pan, 'JUEGO') and opc_bits_guardados(m) == 2 | LB, 'Último al encender = No: la vuelta de un juego sigue poniendo el cursor sobre él (es el ajuste de tras RESET el que manda)')
+
+# último juego tras RESET = No: la vuelta de un juego abre la raíz con el cursor arriba (los dos ajustes son independientes)
+LB6 = LB | 0x40
+def n8op_bits(m, bits):
+    m.prgram[0x10126:0x10128] = bytes([bits, (bits + 0xA5) & 0xFF])
+def con_bits(img, bits):
+    m, _ = arrancar(img, diag=False)
+    n8op_bits(m, bits)
+    m.correr(PASOS, nmi_cada=9000)
+    return m
+def juego_en_subcarpeta(m):
+    ir_a_nombre(m, 'Juegos/')
+    pulsa(m, 0x80, 2_000_000)
+    pulsa(m, 0x80, 1_000_000)
+    ir_a_nombre(m, 'Súper Prueba ñ (España)')
+    return lanzar(m)
+SUB = 'Súper Prueba ñ (España)'
+m = con_bits(img4, LB6)
+ok = juego_en_subcarpeta(m)
+ram = bytearray(m.prgram)
+img_b6 = bytes(m.sd.img)
+pan = volver(m)
+comprobar(ok and cabecera(pan) == 'Raíz 1/1' and cursor_en(pan, 'EDFC/') and contadores(m)[2] == 1 and estado(m, 'en_juego') == 0,
+          'tras RESET = No (bit 6): la vuelta de un juego de una subcarpeta abre la raíz con el cursor arriba')
+comprobar(leer_archivo(m, 'EDFC/SAVE/Súper Prueba ñ (España).srm') == bytes([0xFF]) * 8192 and fsck(m) == [],
+          'y la partida del juego se guarda igual (eso no cambia)')
+m2, _ = encender(img_b6, prgram=bytearray(ram))
+comprobar(cabecera(m2.pantalla()) == 'Mapper 4 (MMC3) 1/1' and cursor_en(m2.pantalla(), SUB),
+          'con bit 6 y el bit 1 a 0: al encender sigue abriendo el último juego (son independientes)')
+ram_ab = bytearray(ram)
+ram_ab[0x10126] = LB6 | 2
+ram_ab[0x10127] = ((LB6 | 2) + 0xA5) & 0xFF
+m3, _ = encender(img_b6, prgram=ram_ab)
+comprobar(cabecera(m3.pantalla()) == 'Raíz 1/1' and cursor_en(m3.pantalla(), 'EDFC/'), 'con los dos bits (no al encender y no tras RESET): al encender abre la raíz')
+m = con_bits(img4, LB | 2)
+ok = juego_en_subcarpeta(m)
+pan = volver(m)
+comprobar(ok and cabecera(pan) == 'Mapper 4 (MMC3) 1/1' and cursor_en(pan, SUB),
+          'solo el bit 1 (no al encender): la vuelta de un juego sigue poniendo el cursor sobre él, en su subcarpeta')
+m = con_bits(img4, LB)
+ok = juego_en_subcarpeta(m)
+pan = volver(m)
+comprobar(ok and cabecera(pan) == 'Mapper 4 (MMC3) 1/1' and cursor_en(pan, SUB), 'de fábrica (los dos a 0): la vuelta abre la subcarpeta con el cursor sobre el juego')
+# vuelta de un juego en la raíz con el bit 6: el cursor arriba, no sobre el juego; con 0, sobre el juego
+m = con_bits(img3, LB6)
+ir_a_nombre(m, 'JUEGO')
+ok = lanzar(m)
+pan = volver(m)
+comprobar(ok and cursor_en(pan, 'EDFC/') and cabecera(pan) == 'Raíz 1/1', 'bit 6 en la raíz: la vuelta pone el cursor arriba (EDFC/), no sobre el juego')
 
 # Controles y Acerca de
 CONTROLES = {4: tx('o_ctl'), 6: tx('c_l'), 7: tx('c1'), 8: tx('c2'), 9: tx('c3'), 10: tx('c4'), 11: tx('c5'), 12: tx('c6'),
@@ -1635,10 +1792,10 @@ v = Vigilante(m)
 toca(m, 0x80)
 m.correr(300_000, nmi_cada=9000)
 comprobar('Opciones' in m.pantalla() and m.rojas() == ROJO_OPC['idioma'], 'A sobre el idioma no hace nada (sigue en las opciones)')
-for sel, nombre, texto, tecla in ((5, 'Controles', CONTROLES, 0x80), (6, 'Acerca de', ACERCA, 0x80)):
+for sel, nombre, texto, tecla in ((6, 'Controles', CONTROLES, 0x80), (7, 'Acerca de', ACERCA, 0x80)):
     m.pad = 0
     pan0 = m.pantalla()
-    baja(m, 5 if sel == 5 else 1)
+    baja(m, 6 if sel == 6 else 1)
     toca(m, tecla)
     m.correr(300_000, nmi_cada=9000)
     pan = m.pantalla()
@@ -1648,7 +1805,7 @@ for sel, nombre, texto, tecla in ((5, 'Controles', CONTROLES, 0x80), (6, 'Acerca
               f'«{nombre}»: todas las líneas caben en 30 columnas, sin rojo')
     pulsa(m, 0x40, 300_000)
     pan = m.pantalla()
-    comprobar('Opciones' in pan and m.rojas() == ROJO_OPC['controles' if sel == 5 else 'acerca'] and tx('o_vol') in pan,
+    comprobar('Opciones' in pan and m.rojas() == ROJO_OPC['controles' if sel == 6 else 'acerca'] and tx('o_vol') in pan,
               f'B: vuelve a las opciones con «{nombre}» elegida')
 toca(m, 0x08)
 m.correr(150_000, nmi_cada=9000)
@@ -1994,9 +2151,9 @@ for n, idioma in enumerate(IDIOMAS):
     sel_start(m)
     pan = m.pantalla()
     volcados_idioma.append((f'pantalla de opciones, {idioma}', pan))
-    esperado = {4: tx('o_tit', idioma), 6: tx('o_idi', idioma), 7: idi_txt(n), 9: tx('o_vol', idioma), 10: vol_txt(4),
-                12: tx('o_dia', idioma), 13: sino(0, idioma), 15: tx('o_col', idioma), 16: tema_txt(0, idioma),
-                18: tx('o_ult', idioma), 19: sino(1, idioma), 21: tx('o_ctl', idioma), 22: tx('o_acd', idioma),
+    esperado = {4: tx('o_tit', idioma), 6: tx('o_idi', idioma), 7: idi_txt(n), 9: tx('o_dia', idioma), 10: sino(0, idioma),
+                12: tx('o_col', idioma), 13: tema_txt(0, idioma), 15: tx('o_ule', idioma), 16: sino(1, idioma),
+                18: tx('o_ulr', idioma), 19: sino(1, idioma), 20: tx('o_vol', idioma), 21: tx('o_ctl', idioma), 22: tx('o_acd', idioma),
                 26: tx('o_a1', idioma), 27: tx('o_a2', idioma)}
     obtenido = {int(l[:2]): l[3:].strip() for l in pan.split('\n') if int(l[:2]) != 2}
     comprobar(obtenido == {k: x.strip() for k, x in esperado.items()} and m.rojas() == ROJO_OPC['idioma'],
@@ -2007,9 +2164,17 @@ for n, idioma in enumerate(IDIOMAS):
         desc_i.append(m.rojas() == ROJO_OPC[o] and desc_ok(m.pantalla(), o, idioma))
         if o == 'volumen':
             volcados_idioma.append((f'pantalla de opciones, {idioma}, con Volumen elegida', m.pantalla()))
-        if o == 'ultimo':
-            volcados_idioma.append((f'pantalla de opciones, {idioma}, con Último juego elegida', m.pantalla()))
-    comprobar(all(desc_i), f'({idioma}) al moverse por las siete opciones, la etiqueta y el valor van en rojo y cambia la descripción ({desc_i})')
+        if o in ('ultimo', 'ultimo_reset'):
+            volcados_idioma.append((f'pantalla de opciones, {idioma}, con {o} elegida', m.pantalla()))
+    comprobar(all(desc_i), f'({idioma}) al moverse por las ocho opciones, la etiqueta y el valor van en rojo y cambia la descripción ({desc_i})')
+    baja(m, 2, 0x08)                       # arriba dos veces: Volumen otra vez, y su página en el idioma
+    toca(m, 0x80)
+    m.correr(300_000, nmi_cada=9000)
+    volcados_idioma.append((f'página de volumen, {idioma}', m.pantalla()))
+    comprobar(vol_pagina_ok(m.pantalla(), [4] * 6, idioma) and m.rojas() == {FILA_CHIP[0]},
+              f'({idioma}) página de volumen con los textos exactos (título, notas y ayudas) y el primer chip en rojo')
+    pulsa(m, 0x40, 300_000)
+    baja(m, 2)
     baja(m, 1, 0x01)                       # (en Acerca de, ▶ abre la página y la cierra al volver)
     m.correr(300_000, nmi_cada=9000)
     pulsa(m, 0x40, 300_000)
@@ -2020,7 +2185,7 @@ for n, idioma in enumerate(IDIOMAS):
     m2, _ = arrancar(img3, diag=False, idioma=n)
     m2.correr(PASOS, nmi_cada=9000)
     sel_start(m2)
-    baja(m2, 5)
+    baja(m2, 6)
     toca(m2, 0x80)
     m2.correr(300_000, nmi_cada=9000)
     ctl = {4: tx('o_ctl', idioma), 6: tx('c_l', idioma), 7: tx('c1', idioma), 8: tx('c2', idioma), 9: tx('c3', idioma), 10: tx('c4', idioma),
@@ -2050,7 +2215,7 @@ leidos0 = len(m.sd.lecturas)
 toca(m, 0x01)
 m.correr(1_500_000, nmi_cada=9000)
 pan = m.pantalla()
-comprobar(fila_texto(pan, VALOR_OPC['idioma']) == idi_txt(1) and fila_texto(pan, 4) == tx('o_tit') and fila_texto(pan, 9) == tx('o_vol')
+comprobar(fila_texto(pan, VALOR_OPC['idioma']) == idi_txt(1) and fila_texto(pan, 4) == tx('o_tit') and fila_texto(pan, FILA_OPC['volumen']) == tx('o_vol')
           and fila_texto(pan, 26) == tx('o_a1') and m.rojas() == ROJO_OPC['idioma'] and estado(m, 'idioma_cargado') == 1 and ranura_es(m, 1) and m.ppu_mask & 0x08,
           '▶ sobre el idioma: Español (la pantalla de opciones se repinta entera, con el idioma elegido en rojo)')
 comprobar(len(m.sd.lecturas) > leidos0 and bytes(m.sd.img) == bytes(pathlib.Path(imgm).read_bytes()) and solo_lectura(m),
@@ -2187,7 +2352,7 @@ print('--- volcados de m.pantalla() de la pantalla principal y de las opciones e
 for titulo, pan in volcados_idioma:
     print(f'[{titulo}]')
     print(pan)
-print(f'máximos del VBlank en las opciones (ciclos tras la NMI, límite 2270): {max(MAX_VB3)}')
+print(f'máximos del VBlank en las opciones (ciclos tras la NMI, límite 2270): {max(MAX_VB3 + MAX_VB_VOL)}')
 print(f'máximos del VBlank con los idiomas (ciclos tras la NMI, límite 2270): {max(MAX_VB4)}')
 print(f'máximos del VBlank en estas pruebas (ciclos tras la NMI, límite 2270): {max(MAX_VB)}')
 

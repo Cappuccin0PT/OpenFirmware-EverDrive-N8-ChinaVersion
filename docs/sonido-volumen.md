@@ -7,14 +7,20 @@ EXP no está conectado).
 
 ## En el menú
 
-**Select+Start** abre «Opciones». **◀ ▶** cambian el volumen de **−4 a +4** (mantenidos, se repiten); **0** es el
-volumen calibrado de cada chip. **B** o **Start** vuelven a la lista. El paso se guarda en la PRG-RAM con pila
-(banco 8, `$6120`: `N8OP`, paso 0-8, suma `$5A` + paso) y se aplica a todos los juegos que se lancen después; si la
-firma o la suma no valen (RAM sin pila, primera vez), el volumen es el calibrado.
+**Select+Start** abre «Opciones». «Volumen expansión de audio» es una página: **A** o **▶** la abren y enseñan un volumen
+**por chip** (FDS, VRC6, VRC7, 5B, N163, MMC5). **▲ ▼** eligen el chip y **◀ ▶** cambian su volumen de **−4 a +4**
+(mantenidos, se repiten); **0** es el volumen calibrado de ese chip. **B** o **Start** vuelven a las Opciones y otra vez
+**B** a la lista, que guarda todo. Los pasos se guardan en la PRG-RAM con pila (banco 8, `$6120`: `N8OP`; `+8..+13` = paso
+0-8 de FDS, VRC6, VRC7, 5B, N163 y MMC5, y `+14` = `$5A` + suma de los seis). `+4` y `+5` (paso del FDS y `$5A` + paso)
+se siguen escribiendo para que un OS de la v1.0.0 los lea. Al lanzar un juego, el OS escribe en el reg 137 el paso del
+chip de su mapper (254 FDS, 24 y 26 VRC6, 85 VRC7, 69 5B, 19 N163, 5 MMC5); un mapper sin chip lleva 4 (calibrado). Si
+`+8..+14` no valen pero `+4`/`+5` sí (un `N8OP` de la v1.0.0, con un solo paso), los seis chips toman el de `+4`; si
+tampoco (RAM sin pila, primera vez), todos son el calibrado.
 
 Las demás opciones de la pantalla comparten el mismo `N8OP`, en `+6` (con `+7` = `+6` + `$A5`): **bit 0** =
 diagnóstico a la vista; **bit 1** = 1 si **no** se abre el último juego al encender (un `+6` a 0 da «Sí»); **bits 2-3**
-= tema de colores (0 clásico, 1 azul, 2 verde, 3 ámbar). Si la suma de `+6`/`+7` no cuadra (un `N8OP` de antes de las
+= tema de colores (0 clásico, 1 azul, 2 verde, 3 ámbar); **bits 4-5** = idioma; **bit 6** = 1 si **no** se vuelve al
+juego tras RESET (la raíz con el cursor arriba). Si la suma de `+6`/`+7` no cuadra (un `N8OP` de antes de las
 opciones), todo queda de fábrica (diagnóstico no, último juego sí, clásico) y el volumen sigue valiendo.
 
 Cada paso es ~3 dB (×√2): de ×1/4 (−4) a ×4 (+4). Con +3 y +4 los chips que ya suenan fuerte pueden recortar en

@@ -720,24 +720,34 @@
   "pt": "Volume do áudio extra"
  },
  {
-  "id": "o_vn1",
+  "id": "o_vd1",
   "seccion": "Opciones",
-  "donde": "Nota del volumen, línea 1",
+  "donde": "Nota del volumen (opción de página)",
   "max": 28,
   "sufijo": "",
-  "en": "0=default. Famicom/NES mod:",
-  "es": "0=normal. Famicom o NES mod:",
-  "pt": "0=padrão. Famicom/NES mod:"
+  "en": "One volume per sound chip",
+  "es": "Un volumen por chip",
+  "pt": "Um volume por chip"
  },
  {
-  "id": "o_vn2",
+  "id": "o_vp1",
   "seccion": "Opciones",
-  "donde": "Nota del volumen, línea 2",
+  "donde": "Página de volumen: nota, línea 1",
   "max": 28,
   "sufijo": "",
-  "en": "FDS VRC6 VRC7 5B N163 MMC5",
-  "es": "FDS VRC6 VRC7 5B N163 MMC5",
-  "pt": "FDS VRC6 VRC7 5B N163 MMC5"
+  "en": "0 = calibrated volume",
+  "es": "0 = volumen calibrado",
+  "pt": "0 = volume calibrado"
+ },
+ {
+  "id": "o_vp2",
+  "seccion": "Opciones",
+  "donde": "Página de volumen: nota, línea 2",
+  "max": 28,
+  "sufijo": "",
+  "en": "Heard on Famicom or NES mod",
+  "es": "Se oye en Famicom o NES mod",
+  "pt": "Ouve-se em Famicom/NES mod"
  },
  {
   "id": "o_dia",
@@ -810,14 +820,24 @@
   "pt": "Âmbar"
  },
  {
-  "id": "o_ult",
+  "id": "o_ule",
   "seccion": "Opciones",
-  "donde": "Opción: último juego",
+  "donde": "Opción: último juego al encender",
   "max": 30,
   "sufijo": "",
-  "en": "Remember last game",
-  "es": "Recordar último juego",
-  "pt": "Lembrar último jogo"
+  "en": "Last game at power-on",
+  "es": "Último juego al encender",
+  "pt": "Último jogo ao ligar"
+ },
+ {
+  "id": "o_ulr",
+  "seccion": "Opciones",
+  "donde": "Opción: último juego tras RESET",
+  "max": 30,
+  "sufijo": "",
+  "en": "Last game after RESET",
+  "es": "Último juego tras RESET",
+  "pt": "Último jogo após RESET"
  },
  {
   "id": "o_un",
@@ -828,6 +848,16 @@
   "en": "Start on it at power-on",
   "es": "Al encender, vuelve a él",
   "pt": "Ao ligar, volta para ele"
+ },
+ {
+  "id": "o_urn",
+  "seccion": "Opciones",
+  "donde": "Nota del último juego tras RESET",
+  "max": 28,
+  "sufijo": "",
+  "en": "After RESET, back on it",
+  "es": "Tras RESET, vuelve a él",
+  "pt": "Após RESET, volta para ele"
  },
  {
   "id": "o_si",

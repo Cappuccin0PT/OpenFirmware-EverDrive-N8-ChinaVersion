@@ -105,10 +105,12 @@ idi_fallo:  .res 1              ; L_SINLANG si al arrancar no se pudo cargar el 
 mando_lo:   .res 1              ; byte bajo de la dirección de la PPU donde van los botones del mando en vivo (diagnóstico)
 
         .segment "BSS"
-vol_reg:    .res 1              ; volumen del sonido de expansión: 0-8 (4 = calibrado), el valor del reg 137
+vol_reg:    .res 6              ; volumen del sonido de expansión de cada chip: FDS, VRC6, VRC7, 5B, N163, MMC5; 0-8 (4 = calibrado),
+                                ; el valor del reg 137 al lanzar un juego con ese chip (lanzar.s)
 opc_bits:   .res 1              ; opciones: bit 0 = diagnóstico a la vista (de fábrica, 0); bit 1 = 1: no abrir el último juego al
                                 ; encender (de fábrica, 0 = sí); bits 2-3 = tema de colores (0 = clásico); bits 4-5 = idioma
-                                ; (0 inglés, 1 español, 2 portugués; el 3 no vale) (opciones.s, idioma.s)
+                                ; (0 inglés, 1 español, 2 portugués; el 3 no vale); bit 6 = 1: tras RESET en un juego, el menú
+                                ; abre la raíz con el cursor arriba (de fábrica, 0 = vuelve al juego) (opciones.s, idioma.s)
 diag_err:   .res 1              ; código del error de la tarjeta o de la FAT que se ve en la fila de la SD
 
         .segment "GRANDE"
@@ -207,6 +209,14 @@ principal:
         lda     tipo_arranque           ; al volver de un juego: el cursor sobre él (su k en la carpeta)
         cmp     #TIPO_VUELTA
         bne     @abrir
+        lda     opc_bits
+        and     #%01000000
+        beq     @vuelve
+        lda     #0                      ; «Último juego tras RESET: No»: la raíz con el cursor arriba
+        sta     ruta_n
+        sta     cur_k_ok
+        beq     @abrir
+@vuelve:
         lda     ultimo_juego
         sta     cur_k
         lda     ultimo_juego+1
@@ -1877,17 +1887,21 @@ cargar_ultimo:
 
 ; ------------------------------------------------------------------------------------------------ opciones
 ; Select+Start: la pantalla de opciones (opciones.s) corre en el banco 8, junto al código del FDS.
-OPC = $6120                     ; banco 8: "N8OP", paso del volumen (0-8), suma, opciones (bit 0 = diagnóstico), suma + $A5
+OPC = $6120                     ; banco 8: "N8OP", +4 paso del FDS (0-8), +5 suma, +6 opciones, +7 suma + $A5, +8..+13 pasos de FDS, VRC6, VRC7, 5B, N163 y MMC5, +14 $5A + su suma
 opciones:
         jsr     banco_marca
         jmp     opc_pantalla
 
-; Al arrancar: el paso guardado en el banco 8 si la firma y la suma valen; si no, el calibrado. Las opciones (+6, con
-; +7 = +6 + $A5) solo valen si cuadra su suma: un N8OP viejo, de antes de las opciones, sigue valiendo para el volumen
-; y deja el diagnóstico apagado.
+; Al arrancar: los pasos guardados en el banco 8 si la firma y la suma valen; si no, el calibrado (4). Los seis pasos
+; (+8..+13, con +14 = $5A + su suma) valen si cuadra su suma; si no, pero +4 y +5 sí (un N8OP de la v1.0.0, con un solo
+; paso para todos), los seis chips toman el de +4. Las opciones (+6, con +7 = +6 + $A5) solo valen si cuadra su suma: un
+; N8OP viejo, de antes de las opciones, sigue valiendo para el volumen y deja el diagnóstico apagado.
 opc_cargar:
         lda     #4
-        sta     vol_reg
+        ldx     #5
+@d:     sta     vol_reg,x
+        dex
+        bpl     @d
         lda     #0
         sta     opc_bits
         jsr     banco_marca
@@ -1897,27 +1911,49 @@ opc_cargar:
         bne     @no
         dex
         bpl     @f
-        lda     OPC+4
+        lda     OPC+4                   ; el paso del FDS (de la v1.0.0, el de todos los chips)
         cmp     #9
         bcs     @no
         tax
         adc     #$5A                    ; (acarreo = 0)
         cmp     OPC+5
         bne     @no
-        stx     vol_reg
-        lda     OPC+6
+        txa
+        ldx     #5
+@m:     sta     vol_reg,x
+        dex
+        bpl     @m
+        ldy     #$5A                    ; los seis pasos (+8..+13, cada uno 0-8) y su suma (+14 = $5A + los seis)
+        ldx     #5
+@s:     lda     OPC+8,x
+        cmp     #9
+        bcs     @op
+        sta     tmp
+        tya
+        adc     tmp                     ; (acarreo = 0)
+        tay
+        dex
+        bpl     @s
+        cpy     OPC+14
+        bne     @op
+        ldx     #5
+@v:     lda     OPC+8,x
+        sta     vol_reg,x
+        dex
+        bpl     @v
+@op:    lda     OPC+6
         clc
         adc     #$A5
         cmp     OPC+7
         bne     @no
         lda     OPC+6
-        and     #%111111
+        and     #%1111111
         sta     opc_bits
         and     #%110000                ; el idioma 3 no existe: inglés
         cmp     #%110000
         bne     @no
         lda     opc_bits
-        and     #%001111
+        and     #%1001111
         sta     opc_bits
 @no:    rts
 

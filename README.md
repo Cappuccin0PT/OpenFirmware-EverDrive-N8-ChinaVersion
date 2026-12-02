@@ -304,9 +304,15 @@ here**: you have to provide your own dump.
 |---|---|
 | **Arriba / Abajo** | Elegir la opción (se marca en rojo, con su valor) |
 | **◀ / ▶** | Cambiar el valor |
-| **A** o **▶** | Abrir «Controles» o «Acerca de» |
+| **A** o **▶** | Abrir «Volumen», «Controles» o «Acerca de» |
 | **B** | Guardar y volver a la lista |
 | **A, B o Start** | Salir de «Controles» o «Acerca de» |
+| **B o Start** | Salir de «Volumen» (a las Opciones) |
+
+| En «Volumen» | |
+|---|---|
+| **Arriba / Abajo** | Elegir el chip de sonido (FDS, VRC6, VRC7, 5B, N163, MMC5) |
+| **◀ / ▶** | Cambiar su volumen (mantenido, se repite) |
 
 | Durante el juego | |
 |---|---|
@@ -336,9 +342,15 @@ here**: you have to provide your own dump.
 |---|---|
 | **Up / Down** | Choose the option (highlighted in red, with its value) |
 | **◀ / ▶** | Change the value |
-| **A** or **▶** | Open "Controls" or "About" |
+| **A** or **▶** | Open "Volume", "Controls" or "About" |
 | **B** | Save and go back to the list |
 | **A, B or Start** | Leave "Controls" or "About" |
+| **B or Start** | Leave "Volume" (back to the Options) |
+
+| In "Volume" | |
+|---|---|
+| **Up / Down** | Choose the sound chip (FDS, VRC6, VRC7, 5B, N163, MMC5) |
+| **◀ / ▶** | Change its volume (hold to repeat) |
 
 | In a game | |
 |---|---|
@@ -360,10 +372,11 @@ here**: you have to provide your own dump.
 | Opción | Valores | Para qué |
 |---|---|---|
 | **Language / Idioma** | English, Español, Português | Idioma del menú. De fábrica, inglés. El español y el portugués están en `EDFC/LANG.BIN`; si falta, el menú sigue en inglés y avisa |
-| **Volumen expansión de audio** | −4 … 0 … +4 | Volumen del sonido del cartucho (FDS, VRC6, VRC7, 5B, N163, MMC5) frente al de la consola. 0 = calibrado. Solo se oye en la Famicom o en una NES modificada |
 | **Diagnóstico** | Sí / No | Muestra datos de la SD y del mando |
 | **Colores** | Clásico, Azul, Verde, Ámbar | Colores del menú |
-| **Recordar último juego** | Sí / No | Al encender, el cursor vuelve al último juego |
+| **Último juego al encender** | Sí / No | Al encender, el menú abre la carpeta del último juego con el cursor sobre él. Con No, abre la raíz |
+| **Último juego tras RESET** | Sí / No | Al volver de un juego con RESET, el menú abre su carpeta con el cursor sobre él. Con No, abre la raíz (la partida se guarda igual) |
+| **Volumen expansión de audio** | página: FDS, VRC6, VRC7, 5B, N163, MMC5, cada uno −4 … 0 … +4 | Volumen del sonido del cartucho frente al de la consola, **por chip**. 0 = calibrado (los juegos sin chip no cambian). Solo se oye en la Famicom o en una NES modificada |
 | **Controles** | | Resumen de los botones |
 | **Acerca de** | | Versión, desarrollador, licencia y enlaces |
 
@@ -372,10 +385,11 @@ here**: you have to provide your own dump.
 | Option | Values | What for |
 |---|---|---|
 | **Language / Idioma** | English, Español, Português | Menu language. English by default. Spanish and Portuguese are in `EDFC/LANG.BIN`; if it is missing the menu stays in English and says so |
-| **Expansion audio volume** | −4 … 0 … +4 | Cartridge sound volume (FDS, VRC6, VRC7, 5B, N163, MMC5) against the console's. 0 = calibrated. Only heard on a Famicom or a modded NES |
 | **Diagnostics** | Yes / No | Shows SD card and controller information |
 | **Colors** | Classic, Blue, Green, Amber | Menu colours |
-| **Remember last game** | Yes / No | At power-on the cursor goes back to the last game |
+| **Last game at power-on** | Yes / No | At power-on the menu opens the last game's folder with the cursor on it. With No, it opens the root |
+| **Last game after RESET** | Yes / No | When a game goes back to the menu with RESET, the menu opens its folder with the cursor on it. With No, it opens the root (the battery save is written anyway) |
+| **Expansion audio volume** | page: FDS, VRC6, VRC7, 5B, N163, MMC5, each −4 … 0 … +4 | Cartridge sound volume against the console's, **per chip**. 0 = calibrated (games without a chip are unchanged). Only heard on a Famicom or a modded NES |
 | **Controls** | | Button summary |
 | **About** | | Version, developer, licence and links |
 

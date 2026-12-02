@@ -229,10 +229,12 @@ with your factory SD card it works exactly as before.
   sus tamaños y si tiene pila.
 - **◀ / ▶**: cambiar de página (21 entradas por página). **Select + ◀ / ▶**: saltar a la letra anterior o siguiente.
 - **A o Start**: entrar en una carpeta o lanzar el juego. **B**: volver a la carpeta de arriba.
-- **Select + Start**: opciones. Arriba/abajo elige, ◀ ▶ cambia el valor, A (o ▶) abre «Controles» y «Acerca de», B
-  guarda y sale. Opciones: idioma, volumen del sonido de expansión (−4 a +4; 0 = calibrado; solo se oye en la Famicom
-  o en una NES modificada), diagnóstico, colores y «Recordar último juego» (al encender, vuelve a la carpeta del último
-  juego con el cursor sobre él). Se guardan en la memoria con pila del cartucho.
+- **Select + Start**: opciones. Arriba/abajo elige, ◀ ▶ cambia el valor, A (o ▶) abre «Volumen», «Controles» y «Acerca
+  de», B guarda y sale. Opciones: idioma, diagnóstico, colores, «Último juego al encender» y «Último juego tras RESET»
+  (vuelven a la carpeta del último juego con el cursor sobre él; con No, abren la raíz) y el volumen del sonido de
+  expansión, una página con un volumen por chip (FDS, VRC6, VRC7, 5B, N163, MMC5; −4 a +4; 0 = calibrado; solo se oye
+  en la Famicom o en una NES modificada). Se guardan en la memoria con pila del cartucho.
+- Con el cursor quieto sobre un **nombre largo** (más de 30 letras), al segundo el nombre se desplaza para verse entero.
 - **RESET** de la consola dentro de un juego: vuelve al menú, con el cursor sobre el juego, y guarda la partida. Con
   el kit Lava RGB: Select 2,5 s y después Select + A 5 s. Con Select pulsado el menú no lanza nada.
 - **Modo banco** (para pruebas automáticas con un PC, `tools/consola` del repositorio): si la tarjeta tiene
@@ -262,10 +264,12 @@ with your factory SD card it works exactly as before.
   and whether it has a battery.
 - **◀ / ▶**: change page (21 entries per page). **Select + ◀ / ▶**: jump to the previous or next letter.
 - **A or Start**: enter a folder or launch the game. **B**: go back to the folder above.
-- **Select + Start**: options. Up/down chooses, ◀ ▶ changes the value, A (or ▶) opens "Controls" and "About", B saves
-  and leaves. Options: language, expansion audio volume (−4 to +4; 0 = calibrated; only heard on a Famicom or a modded
-  NES), diagnostics, colours and "Remember last game" (at power-on, back to the last game's folder with the cursor on
-  it). They are kept in the cartridge's battery-backed memory.
+- **Select + Start**: options. Up/down chooses, ◀ ▶ changes the value, A (or ▶) opens "Volume", "Controls" and "About",
+  B saves and leaves. Options: language, diagnostics, colours, "Last game at power-on" and "Last game after RESET"
+  (back to the last game's folder with the cursor on it; with No, they open the root) and the expansion audio volume,
+  a page with one volume per chip (FDS, VRC6, VRC7, 5B, N163, MMC5; −4 to +4; 0 = calibrated; only heard on a Famicom
+  or a modded NES). They are kept in the cartridge's battery-backed memory.
+- With the cursor still on a **long name** (over 30 letters), after one second the name scrolls to show it in full.
 - Console **RESET** inside a game: back to the menu, with the cursor on the game, and the save is written. With the
   Lava RGB kit: Select for 2.5 s, then Select + A for 5 s. While Select is held the menu launches nothing.
 - **Test-bench mode** (for automated tests with a PC, the repository's `tools/consola`): if the card has

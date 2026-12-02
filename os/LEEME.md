@@ -459,7 +459,9 @@ que se mueve el cursor; un aviso («Partida guardada», «Disco FDS guardado») 
 en el banco 8 (PRG-RAM con pila, en `$6040`, con firma `N8UL` y suma). Al encender, el menú abre esa carpeta con el
 cursor sobre el juego, si su primera entrada sigue siendo «.» (si no, la raíz). Al volver de un juego, el cursor se
 pone por el número de la entrada en la FAT, no por la página y la fila, así que cae sobre el juego aunque cambie el
-orden.
+orden. Son dos ajustes independientes de las opciones: «Último juego al encender» (bit 1 de `N8OP` +6) y «Último juego
+tras RESET» (bit 6): con el segundo en No, la vuelta de un juego abre la raíz con el cursor arriba (como el encendido
+con el primero en No); la partida se guarda igual. Un reset estando en el menú no cambia.
 
 **Pruebas** (`herramientas/probar_os.py`, 184 casos en total; el modelo lee los tiles rojos como texto y
 `Maquina.rojas()` dice qué filas van en rojo): orden con carpetas, acentos, ñ y nombres que empiezan
@@ -627,50 +629,75 @@ final, que encender con la marca la borra sin escribir.
 ## Opciones (`src/opciones.s`)
 
 En la lista, **Select+Start** abre la pantalla de opciones (filas 3-27; al salir, la lista vuelve igual que estaba,
-con el cursor en su sitio). Tiene siete opciones; **▲ ▼** eligen una (dan la vuelta) y **◀ ▶** la cambian. La elegida va
-en rojo en su etiqueta **y** en su valor (flechas incluidas); las demás, en blanco. Las etiquetas van en las filas 6, 9,
-12, 15, 18, 21 y 22 y los valores (desde la columna 3), en la fila de debajo de cada una (7, 10, 13, 16 y 19), con una
-fila en blanco entre opciones. El valor va como «◀ valor ▶» (las flechas pegadas al valor, un espacio a cada lado) y el resto de la fila, en blanco hasta la columna 30; la barra del volumen, siempre en la misma columna. Las filas 24-25 son la **descripción de la opción elegida** (cambia al moverse): Volumen,
-sus dos líneas; Diagnóstico y Último juego, una; Controles y Acerca de, «Pulsa A para ver»; Idioma y Colores, ninguna. Las
-filas 26-27 son la ayuda:
+con el cursor en su sitio). Tiene ocho opciones; **▲ ▼** eligen una (dan la vuelta) y **◀ ▶** la cambian. La elegida va
+en rojo en su etiqueta **y** en su valor (flechas incluidas); las demás, en blanco. Las cinco primeras tienen valor:
+etiquetas en las filas 6, 9, 12, 15 y 18 y valores (desde la columna 3) en la fila de debajo (7, 10, 13, 16 y 19), con una
+fila en blanco entre opciones; las tres últimas son **páginas** (sin valor), una por fila, en las filas 20, 21 y 22 (una
+fila menos de lo previsto: así queda la fila 23 en blanco antes de la descripción). El valor va como «◀ valor ▶» (las
+flechas pegadas al valor, un espacio a cada lado) y el resto de la fila, en blanco hasta la columna 30. Las filas 24-25
+son la **descripción de la opción elegida** (cambia al moverse): Volumen, sus dos líneas («Un volumen por chip» y «Pulsa A
+para ver»); Diagnóstico y los dos Último juego, una; Controles y Acerca de, «Pulsa A para ver»; Idioma y Colores,
+ninguna. Las filas 26-27 son la ayuda:
 
 - **«Language / Idioma»** (igual en los tres idiomas): **English**, **Español** o **Português** (dan la vuelta; de
   fábrica, English). Ver «Idiomas».
-- **«Expansion audio volume» / «Volumen expansión de audio» / «Volume do áudio extra»:** de **−4 a +4** (mantenidos,
-  se repiten; topes en −4 y +4), con una barra de 9; **0** es el volumen calibrado de cada chip.
 - **«Diagnostics» / «Diagnóstico»:** **Sí** o **No** (de fábrica, No; ▶ = Sí, ◀ = No). Con Sí, el menú enseña el
   arranque, los contadores, la tarjeta y el mando en vivo (tabla de «La pantalla»).
 - **«Colors» / «Colores» / «Cores»:** **Classic**, **Blue**, **Green** o **Amber** (y sus nombres en español y portugués;
   dan la vuelta). Se ve al momento (vista previa): al cambiarlo se escriben en la paleta de la PPU sus tres colores
   (fondo, texto, elegido) justo tras la NMI; al arrancar `paleta` sube el tema guardado. Tabla `temas` en
   `principal.s`: clásico `$0F $30 $16`, azul `$01 $30 $28`, verde `$0F $2A $30`, ámbar `$0F $27 $30`.
-- **«Remember last game» / «Recordar último juego»:** **Sí** (de fábrica) o **No**. Con No, el arranque en frío abre
-  la raíz con el cursor arriba; al volver de un juego el cursor sigue sobre él, y el último juego se sigue guardando.
+- **«Last game at power-on» / «Último juego al encender»:** **Sí** (de fábrica) o **No**. Con No, el arranque en frío
+  abre la raíz con el cursor arriba; el último juego se sigue guardando. (Antes, «Recordar último juego»; el mismo bit.)
+- **«Last game after RESET» / «Último juego tras RESET»:** **Sí** (de fábrica) o **No**. Con No, al volver de un juego
+  con RESET el menú abre la **raíz** con el cursor arriba en vez de la carpeta del juego; la partida se guarda igual.
+  Es independiente del anterior (los cuatro casos valen). Un reset estando en el menú no cambia.
+- **«Expansion audio volume» / «Volumen expansión de audio» / «Volume do áudio extra»:** una **página** (A o ▶ la abren;
+  B o Start vuelven a las opciones con «Volumen» elegido). Título (el de la opción), seis filas (7, 9, ... 17), una por
+  chip: el nombre fijo (**FDS**, **VRC6**, **VRC7**, **5B**, **N163**, **MMC5**, sin traducir) desde la columna 2, el
+  paso «◀ -2 ▶» (de **−4 a +4**; **0** = el calibrado de ese chip) en la columna 8 y la barra de 9 en la 16; el chip
+  elegido va **entero en rojo**. **▲ ▼** eligen el chip (dan la vuelta), **◀ ▶** cambian su paso (mantenidos, se
+  repiten; topes en −4 y +4). Filas 21-22: «0 = volumen calibrado» y «Se oye en Famicom o NES mod»; 26-27: la ayuda de
+  las opciones. Se entra con la pantalla apagada; después solo se repinta una fila por fotograma.
 - **«Controls» / «Controles»:** **A** o **▶** abren una página con los botones del menú (lista, Select+◀▶,
   Select+Start) y de los juegos (RESET, el kit Lava, B+Select del FDS); **B**, **A** o **Start** vuelven a las opciones.
 - **«About» / «Acerca de» / «Sobre»:** **A** o **▶** abren una página con la versión (la misma del título), el
   desarrollador, la licencia, el repositorio y Ko-fi; se cierra igual que Controles.
 
-**B** o **Start** vuelven a la lista. No choca con el reset del kit Lava (Select y luego Select+A).
+**B** o **Start** vuelven a la lista (desde «Volumen», a las opciones). No choca con el reset del kit Lava (Select y
+luego Select+A).
 
 **VBlank:** con la pantalla encendida solo se repinta lo que cambia, no la pantalla entera: el valor que se toca (en rojo) o, al cambiar de opción, la etiqueta y el valor de la de antes, los de la nueva y cada línea de la
 descripción, cada cosa en su fotograma (cuatro seguidos; lo pulsado entretanto se lee después); las páginas enteras (entrar en las opciones, cambiar de
-idioma, abrir y cerrar Controles o Acerca de) se pintan con la pantalla apagada.
+idioma, abrir y cerrar Controles, Acerca de o Volumen) se pintan con la pantalla apagada. La página de volumen es el mismo
+bucle que las opciones con otros índices: las filas de los chips son las opciones 8-13 (`opc_sel`), con su fila en lugar
+de etiqueta y valor (`vol_fila`).
 
-- Se guarda al salir en el banco 8 (`$6120`: `N8OP`, paso del volumen 0-8, suma `$5A` + paso, **opciones** (bit 0 =
-  diagnóstico, bit 1 = 1 para no abrir el último juego, bits 2-3 = tema de colores, **bits 4-5 = idioma**: 0 inglés, 1
-  español, 2 portugués, el 3 no existe y vale inglés) y suma de las opciones + `$A5`). `opc_cargar` (`principal.s`) lo
-  lee en cada arranque, antes del modo banco: sin firma o con la suma del volumen mal, el calibrado (4) y las opciones
-  de fábrica (diagnóstico oculto, último juego sí, colores clásicos, **inglés**); con un `N8OP` de antes de las
-  opciones (la suma de las opciones no cuadra) el volumen sigue valiendo y las opciones quedan de fábrica.
-- El lanzador escribe el volumen en el **reg 137** del FPGA, tras los 132-136, en todos los juegos (también los FDS y
-  los del modo banco). Solo cambia algo en los RBF con sonido (FDS, VRC6, VRC7, 5B, N163, MMC5) y solo se oye en la
-  Famicom. El HDL y las ganancias de cada chip: [docs/sonido-volumen.md](../docs/sonido-volumen.md).
+- Se guarda al salir en el banco 8 (`$6120`: `N8OP`; `+4` paso del FDS 0-8 y `+5` suma `$5A` + paso; **opciones** en `+6`
+  (bit 0 = diagnóstico, bit 1 = 1 para no abrir el último juego al encender, bits 2-3 = tema de colores, **bits 4-5 =
+  idioma**: 0 inglés, 1 español, 2 portugués, el 3 no existe y vale inglés, **bit 6 = 1 para no volver al juego tras
+  RESET**) y `+7` suma de las opciones + `$A5`; **`+8..+13` los pasos (0-8) de FDS, VRC6, VRC7, 5B, N163 y MMC5** y
+  `+14` = `$5A` + su suma). `+4`/`+5` se siguen escribiendo (con el paso del FDS) para que un OS de la v1.0.0 los lea.
+  `opc_cargar` (`principal.s`) lo lee en cada arranque, antes del modo banco: sin firma o con la suma de `+4` mal, el
+  calibrado (4) en los seis y las opciones de fábrica (diagnóstico oculto, último juego sí en los dos, colores clásicos,
+  **inglés**); con la suma de `+14` mal (un `N8OP` de la v1.0.0, un solo paso) o algún paso mayor que 8, los seis
+  toman el paso de `+4`; con un `N8OP` de antes de las opciones (la suma de las opciones no cuadra) el volumen sigue
+  valiendo y las opciones quedan de fábrica.
+- El lanzador escribe en el **reg 137** del FPGA, tras los 132-136, el paso del **chip de sonido del mapper del
+  juego** (`lanzar.s`, tabla `vol_mapper`: 254 FDS, 24 y 26 VRC6, 85 VRC7, 69 5B, 19 N163, 5 MMC5); un mapper sin
+  chip lleva 4 (el calibrado). Vale en todos los juegos, también los FDS y los del modo banco. Solo cambia algo en
+  los RBF con sonido y solo se oye en la Famicom. El HDL y las ganancias de cada chip:
+  [docs/sonido-volumen.md](../docs/sonido-volumen.md).
 - Si la tarjeta o la FAT fallan, la fila de la SD (`SD: error nn R1=xx`) sale aunque el diagnóstico esté oculto: si
   no, no se sabría por qué la lista está vacía.
 - **Dónde vive el código:** la pantalla no cabe en la ROM: va en el segmento FDSOVL, detrás del código del FDS, en el
-  banco 8 (`$7000`-`$7FFF`) (las listas de textos y tablas, en la RODATA de la ROM); en la ROM solo quedan
-  `opc_cargar`, el salto, `pintar_fijos` (las filas 3, 5 y 27 según el diagnóstico) y la escritura del reg 137.
+  banco 8 (`$7000`-`$7FFF`) (las listas de textos y tablas, en la RODATA de la ROM). Con las opciones nuevas el overlay
+  se llenó: `opc_idioma`, `opc_aviso` y `opc_color` están en la ROM (segmento `CODE` de `opciones.s`; corren con el
+  overlay puesto), y la ROM creció hasta `$D4BF` (ver abajo). En la ROM también quedan `opc_cargar`, el salto,
+  `pintar_fijos` (las filas 3, 5 y 27 según el diagnóstico) y la escritura del reg 137.
+- **Presupuesto de memoria (con el volumen por chip y el nombre que se desplaza):** ROM del OS (`$8000-$D4BF`): 25 bytes libres; FDSOVL (banco 8): 42
+  libres; GRANDE (`$E4C0-$FAFF`): 5 libres. La ROM ganó 192 bytes a costa de GRANDE (que sobraba): TRABAJO,
+  el código del FDS en el archivo (`OVLF`) y GRANDE se movieron 192 bytes más arriba (`n8os.cfg`, `idioma.s: TRAB`).
 
 ## Idiomas (`src/idioma.s`, `herramientas/textos.py`, `textos.json`)
 
@@ -686,7 +713,7 @@ opción de Select+Start y se guarda en `N8OP` (bits 4-5 de las opciones).
   texto) y las cadenas de 0 terminado con los códigos de la fuente. Es independiente de la dirección: el código pide un
   texto con `ldx #T_RAIZ` y `txt_src` (o `txt_ptr`), que suman la dirección de la ranura. El mensaje *n* es `T_M0 + 2n` y
   su ayuda `T_A0 + 2n` (los avisos 15 y 24 no tienen: salen vacíos).
-- **La ranura** es un hueco de `IDIOMA_TAM` bytes (2400 con los textos de hoy) en la imagen de `OS.BIN` (segmento
+- **La ranura** es un hueco de `IDIOMA_TAM` bytes (2464 con los textos de hoy) en la imagen de `OS.BIN` (segmento
   `IDIOMA`, detrás de la RODATA). El OS corre en la PRG-RAM, así que se puede reescribir. En `OS.BIN` lleva el bloque
   **inglés**: la SD no hace falta para el inglés de fábrica.
 - **`EDFC/LANG.BIN`:** un sector de cabecera (`N8LG`, formato 1, 3 idiomas, huella de la lista de ids, tamaño del bloque,
@@ -711,8 +738,9 @@ opción de Select+Start y se guarda en `N8OP` (bits 4-5 de las opciones).
   «Raiz» y «(empty folder)»/…), con el cursor donde estaba.
 - **Fuente:** `ã õ â ê ô ç à Â` ocupan los códigos `$96-$9D` (`os.inc`: `C_at` ... `C_AC`). Los nombres de archivo con
   esas letras Latin-1 (`fat.s`: `latin1`) salen con ellas y se ordenan como la letra sin acento (`orden.s`).
-- **Presupuesto (con los textos de hoy):** ROM del OS (`$8000-$D3FF`): 449 bytes libres; FDSOVL (banco 8): 196 libres;
-  GRANDE: 262 libres; ranura: 2400 bytes (13 sin usar en el bloque más largo).
+- **Presupuesto (con los textos de hoy):** ROM del OS (`$8000-$D4BF`): 25 bytes libres; FDSOVL (banco 8): 42 libres;
+  GRANDE (`$E4C0-$FAFF`): 5 libres; ranura: 2464 bytes (6 sin usar en el bloque más largo; la tabla de punteros llega a
+  127 textos y hay 117).
 
 **Pruebas** (`probar_os.py`): las imágenes de SD llevan `EDFC/LANG.BIN`; las pruebas antiguas corren en español (el
 idioma va en `N8OP` como el diagnóstico) con los textos de `textos.json`. Nuevas: inglés de fábrica (pantalla principal,
@@ -723,9 +751,13 @@ sucia; sin `LANG.BIN`, de otra versión, de otro formato, con la suma mal o trun
 glifos portugueses en la CHR; que el generador rechaza un texto largo y un carácter que no está en la fuente; y que
 todo cae dentro del VBlank.
 
-Banco: `probar_os.py` prueba la pantalla con el volumen calibrado, el idioma (la primera opción) en rojo, ▶ hasta +4 con tope, ◀
-mantenido hasta −4, B vuelve a la lista igual que estaba y guarda el paso con firma y suma, la SD solo se lee, el reg 137
-al lanzar, al encender con la RAM con pila, con la suma mal y con la RAM a cero; y el bloque «interfaz»: diagnóstico
+Banco: `probar_os.py` prueba las opciones (ocho, con Volumen como página) con el idioma (la primera opción) en rojo; la página
+de volumen (los seis chips, ▲ ▼, ▶ hasta +4 con tope, ◀ mantenido hasta −4, B vuelve a las opciones con Volumen elegido y B
+otra vez a la lista, que guarda los seis pasos con su suma, y la SD solo se lee); el reg 137 de un juego de cada chip
+(VRC6 con el mapper 24 y el 26, VRC7, 5B, N163, MMC5), de uno sin chip (4) y de un disco FDS, al encender con la RAM con
+pila, con la suma de `+4` mal (todo calibrado), con la de `+14` mal (los seis toman `+4`: un `N8OP` de la v1.0.0) y con la RAM a
+cero; los dos «Último juego» (bits 1 y 6, independientes: la vuelta de un juego abre la raíz o su carpeta según el bit 6);
+y el bloque «interfaz»: diagnóstico
 oculto de fábrica (y el error de la SD a la vista aun así), N8OP viejo o con la suma de las opciones mal, la opción
 que lo enseña y sobrevive a un reset, 20 filas por página con los bloques de 16 de la caché (saltos por letra incluidos),
 nombres de 30 letras, y que cambiar de carpeta o de página no apaga la pantalla y toda escritura a la PPU cae en el
