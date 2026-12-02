@@ -276,7 +276,7 @@ encendida: el texto se prepara en la RAM y se sube a la PPU a dos filas por foto
 entradas por carpeta) y 8 carpetas de profundidad («Demasiadas carpetas»).
 
 **Memoria:** la caché de páginas, el texto de la lista y la ruta (clúster, página y fila del cursor y nombre de cada
-carpeta) están en el segmento `GRANDE` (`$E400-$FAFF`), dentro de la imagen del OS en la PRG-RAM: la BIOS lo deja a
+carpeta) están en el segmento `GRANDE` (`$E4C0-$FAFF`), dentro de la imagen del OS en la PRG-RAM: la BIOS lo deja a
 cero al encender y sobrevive a los resets y a la vuelta de un juego. Por eso, al volver de un juego con RESET, el menú
 abre su carpeta con el cursor sobre él; un reset estando en el menú se queda en la carpeta.
 
@@ -444,7 +444,7 @@ compara lo que se ve (el nombre largo sin `.nes`), hasta 31 caracteres; con clav
   **posición del recorrido** antes de ella (12 bytes) en los bancos 9-11. Esa RAM está libre en el menú: la partida
   del último juego se guarda al arrancar y la del siguiente se vuelve a cargar desde la SD al lanzarlo (si el
   lanzamiento falla, la carpeta se vuelve a recorrer para rehacer las claves).
-- El índice (2 bytes por entrada) va en la imagen del OS (`$D400-$E3FF`) y se ordena con *heapsort*. Cada fila se lee
+- El índice (2 bytes por entrada) va en la imagen del OS (`$D4C0-$E4BF`) y se ordena con *heapsort*. Cada fila se lee
   directamente desde su posición guardada: una o dos lecturas de la SD.
 - Sin orden (orden de la FAT, como antes): si queda una partida sin guardar en la RAM o la carpeta tiene más de
   **2046** entradas.
@@ -555,7 +555,8 @@ Reconocimiento (diseño en [docs/fds-diseno.md](../docs/fds-diseno.md)):
   trampas que cuelgan una consola real. Mensajes: `Falta EDFC/DISKSYS.ROM`, `BIOS FDS de emulador`,
   `BIOS FDS desconocida`. La suma de la BIOS tarda ~1 s (CRC32 de
   4 en 4 bits: en la ROM del OS no cabe la tabla de 1 KiB).
-- Para hacer sitio, la ROM del OS crece a `$8000-$D3FF`; TRABAJO pasa a `$D400-$E3FF` y GRANDE a `$E400-$FAFF`.
+- Para hacer sitio, la ROM del OS crece a `$8000-$D3FF`; TRABAJO pasa a `$D400-$E3FF` y GRANDE a `$E400-$FAFF`
+  (y después, para el volumen por chip y el nombre que se desplaza, a `$8000-$D4BF`, `$D4C0-$E4BF` y `$E4C0-$FAFF`).
 
 Banco: `probar_os.py` prueba los nombres, la información y los mensajes con discos y BIOS sintéticos (datos propios
 con 4 bytes ajustados para dar el CRC32 que hace falta: ningún byte de Nintendo).
@@ -612,7 +613,7 @@ no guardada: nn») y se reintenta en el siguiente arranque o lanzamiento.
 se borra sin tocar la SD.
 
 **Dónde vive el código:** no cabe en la ROM del OS (le quedaban ~400 bytes). Va en el OS.BIN en el sitio de la zona
-de trabajo (`$D400`) y, al encender, antes de usar esa zona, se copia al banco 8 de la PRG-RAM, en `$7000-$7FFF`
+de trabajo (`$D4C0`) y, al encender, antes de usar esa zona, se copia al banco 8 de la PRG-RAM, en `$7000-$7FFF`
 (con pila: sobrevive a los resets); corre desde ahí con el banco 8 en la ventana `$6000`. Banco 8: `$6000` N8SV,
 `$6040` último juego, `$6120` N8OP (opciones), `$6180` N8FD, `$6200` N8BK, `$6300` lista de cambios, `$6600`
 búfer de un sector, `$6800` variables y `$7000` el código (detrás, la pantalla de opciones).
@@ -692,7 +693,7 @@ opción de Select+Start y se guarda en `N8OP` (bits 4-5 de las opciones).
   sectores por bloque y la suma de 16 bits de cada bloque) y los tres bloques (inglés, español y portugués), cada uno
   de `IDIOMA_SEC` sectores (5): 8192 bytes. El bloque *i* empieza en el sector 1 + *i* x `IDIOMA_SEC`.
 - **Carga (`idioma_cargar`):** abre `EDFC/LANG.BIN`, comprueba la cabecera (firma, formato, huella de ids y tamaño del
-  bloque: un `LANG.BIN` de otra versión del OS se rechaza), lee el bloque a la zona de trabajo (`TRABAJO`, `$D400`),
+  bloque: un `LANG.BIN` de otra versión del OS se rechaza), lee el bloque a la zona de trabajo (`TRABAJO`, `$D4C0`),
   comprueba la suma y solo entonces lo copia a la ranura. `idioma_cargado` (zona de estado, a cero al encender) dice qué
   hay en la ranura: 0, 1, 2 o `$FF` mientras se copia, así que un reset a mitad de la copia se arregla en el arranque
   siguiente.

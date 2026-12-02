@@ -232,7 +232,7 @@ comprobar(all(e[1] in (2, 9) for e in cpld) and all(e[3] == 1 for e in cpld if e
 otros = [e for e in m.log[m.n_log:] if e[0] in ('4402', 'ESCRITURA_EN_FLASH', 'USB_TX') or (e[0] == 'FPGA' and e[1] not in (129, 130))]
 comprobar(not otros, f'no toca la flash, $4402 ni otros registros del FPGA que el 129 (marca de partida) y el 130 ({otros[:3]})')
 tocados = {b for b, n in m.escrituras_prgram.items() if n != m.prg_antes.get(b, 0)}
-ovl = pathlib.Path(a.os).read_bytes()[0x5400:0x6400]       # el código del FDS: al encender va al banco 8, en $7000
+ovl = pathlib.Path(a.os).read_bytes()[0x54C0:0x64C0]       # el código del FDS: al encender va al banco 8, en $7000
 comprobar(tocados <= set(range(12)) and bytes(m.prgram[0x10000:0x11000]) == m.partidas[0x10000:0x11000]
           and bytes(m.prgram[0x11000:0x12000]) == ovl,
           f'en la PRG-RAM solo escribe el orden (claves en los bancos 0-7, posiciones en 9-11) y, del banco 8, solo el código del FDS en $7000 ({sorted(tocados)})')
