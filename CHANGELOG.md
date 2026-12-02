@@ -1,17 +1,26 @@
-# Cambios / Changelog
-
-**ES** — Novedades de cada versión publicada, de la más reciente a la más antigua. Las descargas están en
-[Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
+# Changelog / Cambios
 
 **EN** — What is new in each published version, newest first. Downloads are on
 [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
-🎉 **ES — Novedad (30-11-2026): v1.0.0, la primera versión estable.** Menú en **inglés, español y portugués de
-Brasil** (inglés de fábrica; Select+Start → «Language / Idioma»; el español y el portugués van en `EDFC/LANG.BIN`).
-Pantalla nueva sin parpadeo, con nombres de 30 letras y 21 entradas por página; el diagnóstico solo sale si se activa.
-Los errores llevan una línea de ayuda y los avisos se borran a los 4 s. Opciones nuevas: colores, «Recordar último
-juego», «Controles» y «Acerca de», con la opción elegida en rojo junto a su valor. La versión del título sale de git.
-Los RBF no cambian desde la v0.6.6.
+**ES** — Novedades de cada versión publicada, de la más reciente a la más antigua. Las descargas están en
+[Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
+
+🧭 **EN — News (2 Dec 2026): v1.1.0, quality-of-life menu improvements.** Long names scroll in the selected row so you
+can read them whole, and file extensions (`.nes`, `.fds`) are shown. **Expansion audio volume per sound chip** (FDS,
+VRC6, VRC7, 5B, N163, MMC5) on its own page in Options; each game gets its chip's volume. **Two "last game" options**:
+at power-on and after RESET. A reset in the menu keeps the folder, page and cursor (the Lava kit's burst of resets no
+longer sends the cursor to the top). Fixed: holding up/down could repeat with no initial delay after the menu read the
+SD card ([issue #3](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/3)). Two more
+cartridges confirmed: the blue EverGenesis N8 and Krikzz's original EverDrive N8. The RBF files have not changed.
+
+🧭 **ES — Novedad (02-12-2026): v1.1.0, mejoras de comodidad en el menú.** Los nombres largos se desplazan en la fila
+elegida para leerse enteros, y se ven las extensiones (`.nes`, `.fds`). **Volumen del sonido de expansión por chip**
+(FDS, VRC6, VRC7, 5B, N163, MMC5) en su propia página de Opciones; cada juego recibe el de su chip. **Dos opciones de
+«último juego»**: al encender y tras RESET. Un reset en el menú conserva la carpeta, la página y el cursor (la ráfaga
+de resets del kit Lava ya no lo manda arriba). Arreglado: al mantener arriba/abajo podía repetir sin la espera inicial
+después de que el menú leyera la SD ([issue #3](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/3)).
+Dos cartuchos más confirmados: el EverGenesis N8 azul y el EverDrive N8 original de Krikzz. Los RBF no cambian.
 
 🎉 **EN — News (30 Nov 2026): v1.0.0, the first stable version.** Menu in **English, Spanish and Brazilian
 Portuguese** (English by default; Select+Start → "Language / Idioma"; Spanish and Portuguese are in `EDFC/LANG.BIN`).
@@ -20,31 +29,32 @@ come with a help line and notices clear after 4 s. New options: colours, "Rememb
 "About", with the selected option in red together with its value. The title version comes from git. The RBF files
 have not changed since v0.6.6.
 
-🔊 **ES — Novedad (26-11-2026): v0.6.6-beta, voces del MMC5 a su volumen.** El canal PCM del MMC5 (las voces de
-Shin 4 Nin Uchi Mahjong al cantar jugadas) sonaba casi el doble de fuerte que el DMC de la consola con la misma
-entrada y saturaba; ahora suena como él, que es lo que describe NESdev (medido en una Famicom con una ROM de
-calibración nueva, `CAL PCM.nes`). La música y los pulsos del MMC5 no cambian. Solo cambia el `103.RBF`.
+🎉 **ES — Novedad (30-11-2026): v1.0.0, la primera versión estable.** Menú en **inglés, español y portugués de
+Brasil** (inglés de fábrica; Select+Start → «Language / Idioma»; el español y el portugués van en `EDFC/LANG.BIN`).
+Pantalla nueva sin parpadeo, con nombres de 30 letras y 21 entradas por página; el diagnóstico solo sale si se activa.
+Los errores llevan una línea de ayuda y los avisos se borran a los 4 s. Opciones nuevas: colores, «Recordar último
+juego», «Controles» y «Acerca de», con la opción elegida en rojo junto a su valor. La versión del título sale de git.
+Los RBF no cambian desde la v0.6.6.
 
 🔊 **EN — News (26 Nov 2026): v0.6.6-beta, MMC5 voices at their proper volume.** The MMC5 PCM channel (the voices
 of Shin 4 Nin Uchi Mahjong when calling tiles) sounded almost twice as loud as the console's DMC with the same input
 and clipped; now it sounds like it, which is what NESdev describes (measured on a Famicom with a new calibration ROM,
 `CAL PCM.nes`). The MMC5 music and pulse channels do not change. Only `103.RBF` changes.
 
-🔊 **ES — Novedad (26-11-2026): v0.6.5-beta, sonido del Namco 163 como el chip real.** El N163 alterna sus canales
-cada 15 ciclos, como el cartucho original (con 6-8 canales se oye su pitido de ~15 kHz; medido en una Famicom con
-Erika to Satoru). El volumen calibrado no cambia. Además, el audio del MMC5 se ha comparado con el emulador Mesen2
-en juegos reales (equivalente) y la música de Just Breed se ha oído en la Famicom.
+🔊 **ES — Novedad (26-11-2026): v0.6.6-beta, voces del MMC5 a su volumen.** El canal PCM del MMC5 (las voces de
+Shin 4 Nin Uchi Mahjong al cantar jugadas) sonaba casi el doble de fuerte que el DMC de la consola con la misma
+entrada y saturaba; ahora suena como él, que es lo que describe NESdev (medido en una Famicom con una ROM de
+calibración nueva, `CAL PCM.nes`). La música y los pulsos del MMC5 no cambian. Solo cambia el `103.RBF`.
 
 🔊 **EN — News (26 Nov 2026): v0.6.5-beta, Namco 163 sound like the real chip.** The N163 cycles through its channels
 every 15 cycles, like the original cartridge (with 6-8 channels you hear its ~15 kHz whine; measured on a Famicom with
 Erika to Satoru). The calibrated volume does not change. Also, the MMC5 audio has been compared with the Mesen2
 emulator in real games (equivalent) and Just Breed's music has been heard on the Famicom.
 
-🎮 **ES — Novedad (26-11-2026): v0.6.4-beta, MMC5 corregido y verificado en una NES real.** Los sprites de 8x16 de
-los juegos MMC5 (RBF 103) ya no salen con tiles del fondo: la NES hace dos lecturas basura de nametable por sprite y el
-mapper las contaba dos veces (lo destapó la intro de Uchuu Keibitai SDF). Probados a fondo en la consola Castlevania
-III, Just Breed, Uchuu Keibitai SDF (con su split vertical), Laser Invasion, Bandit Kings y Aoki Ookami (con sus
-partidas), y Kart Fighter y Somari (116).
+🔊 **ES — Novedad (26-11-2026): v0.6.5-beta, sonido del Namco 163 como el chip real.** El N163 alterna sus canales
+cada 15 ciclos, como el cartucho original (con 6-8 canales se oye su pitido de ~15 kHz; medido en una Famicom con
+Erika to Satoru). El volumen calibrado no cambia. Además, el audio del MMC5 se ha comparado con el emulador Mesen2
+en juegos reales (equivalente) y la música de Just Breed se ha oído en la Famicom.
 
 🎮 **EN — News (26 Nov 2026): v0.6.4-beta, MMC5 fixed and verified on a real NES.** The 8x16 sprites of MMC5 games
 (RBF 103) no longer show background tiles: the NES makes two garbage nametable reads per sprite and the mapper counted
@@ -52,35 +62,35 @@ both (Uchuu Keibitai SDF's intro revealed it). Tested in depth on the console: C
 Keibitai SDF (with its vertical split), Laser Invasion, Bandit Kings and Aoki Ookami (with their saves), and Kart
 Fighter and Somari (116).
 
-💾 **ES — Novedad (25-11-2026): v0.6.3-beta, partidas de los juegos con EEPROM.** Los Bandai que guardan en una
-EEPROM serie (mappers 16, 159 y 157 Datach: Dragon Ball Z, SD Gundam Gaiden…) ya guardan su partida en la microSD,
-en el mismo formato que Mesen2. Probado en una Famicom y en una NES reales. Sal con RESET antes de apagar.
+🎮 **ES — Novedad (26-11-2026): v0.6.4-beta, MMC5 corregido y verificado en una NES real.** Los sprites de 8x16 de
+los juegos MMC5 (RBF 103) ya no salen con tiles del fondo: la NES hace dos lecturas basura de nametable por sprite y el
+mapper las contaba dos veces (lo destapó la intro de Uchuu Keibitai SDF). Probados a fondo en la consola Castlevania
+III, Just Breed, Uchuu Keibitai SDF (con su split vertical), Laser Invasion, Bandit Kings y Aoki Ookami (con sus
+partidas), y Kart Fighter y Somari (116).
 
 💾 **EN — News (25 Nov 2026): v0.6.3-beta, saves for games with an EEPROM.** The Bandai games that save to a serial
 EEPROM (mappers 16, 159 and 157 Datach: Dragon Ball Z, SD Gundam Gaiden…) now save to the microSD card, in the same
 format as Mesen2. Tested on a real Famicom and a real NES. Leave with RESET before switching off.
 
-🎚️ **ES — Novedad (25-11-2026): v0.6.2-beta, volumen calibrado en una Famicom.** Con ROMs de prueba propias y el
-audio grabado de una Famicom AV, cada chip de sonido del cartucho suena frente al de la consola como en Mesen2 (a
-menos de un 2 %). Además, el reset del kit Lava RGB al salir de un disco FDS ya no se repite sin fin.
+💾 **ES — Novedad (25-11-2026): v0.6.3-beta, partidas de los juegos con EEPROM.** Los Bandai que guardan en una
+EEPROM serie (mappers 16, 159 y 157 Datach: Dragon Ball Z, SD Gundam Gaiden…) ya guardan su partida en la microSD,
+en el mismo formato que Mesen2. Probado en una Famicom y en una NES reales. Sal con RESET antes de apagar.
 
 🎚️ **EN — News (25 Nov 2026): v0.6.2-beta, volume calibrated on a Famicom.** With our own test ROMs and audio
 recorded from a Famicom AV, each cartridge sound chip now sounds against the console's own sound as in Mesen2
 (within 2 %). Also, the Lava RGB kit reset when leaving an FDS disk no longer repeats endlessly.
 
-🔊 **ES — Novedad (24-11-2026): v0.6.1-beta, volumen del sonido de expansión.** Select+Start en el menú abre
-«Opciones»: el volumen del sonido del cartucho (FDS, VRC6, VRC7, 5B, N163, MMC5) de −4 a +4, guardado con pila. Los
-mappers se repartieron para que ningún RBF pase del 85 % del FPGA. Probado en una NES real.
+🎚️ **ES — Novedad (25-11-2026): v0.6.2-beta, volumen calibrado en una Famicom.** Con ROMs de prueba propias y el
+audio grabado de una Famicom AV, cada chip de sonido del cartucho suena frente al de la consola como en Mesen2 (a
+menos de un 2 %). Además, el reset del kit Lava RGB al salir de un disco FDS ya no se repite sin fin.
 
 🔊 **EN — News (24 Nov 2026): v0.6.1-beta, expansion audio volume.** Select+Start in the menu opens «Opciones»:
 the cartridge sound volume (FDS, VRC6, VRC7, 5B, N163, MMC5) from −4 to +4, kept in battery-backed memory. Mappers
 were redistributed so that no RBF uses more than 85 % of the FPGA. Tested on a real NES.
 
-💿 **ES — Novedad (noviembre de 2026): v0.6.0-beta, Famicom Disk System.** El OS lanza imágenes `.fds` con tu
-propia BIOS FDS (`EDFC/DISKSYS.ROM`, no se distribuye): cambia de cara solo, guarda lo que el juego escribe en el
-disco al volver con RESET y, cuando las dos caras tienen el mismo ID, se cambia a mano con B + Select. Con el
-sonido del FDS (en la Famicom). Probado en una NES real con 7 juegos (Zelda, Metroid, Doki Doki Panic…). Descárgala
-en [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
+🔊 **ES — Novedad (24-11-2026): v0.6.1-beta, volumen del sonido de expansión.** Select+Start en el menú abre
+«Opciones»: el volumen del sonido del cartucho (FDS, VRC6, VRC7, 5B, N163, MMC5) de −4 a +4, guardado con pila. Los
+mappers se repartieron para que ningún RBF pase del 85 % del FPGA. Probado en una NES real.
 
 💿 **EN — News (November 2026): v0.6.0-beta, Famicom Disk System.** The OS launches `.fds` images with your own
 FDS BIOS (`EDFC/DISKSYS.ROM`, not distributed): it switches sides by itself, saves what the game writes to the
@@ -88,11 +98,11 @@ disk when you go back with RESET and, when both sides have the same ID, you swit
 the FDS sound (on the Famicom). Tested on a real NES with 7 games (Zelda, Metroid, Doki Doki Panic…). Download it
 from [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
-🗂️ **ES — Novedad (noviembre de 2026): v0.5.1-beta, menú ordenado y modo banco.** Lista en orden alfabético
-(carpetas primero) con la entrada elegida en rojo, información del juego bajo el cursor, ◀▶ para cambiar de página
-y Select+◀▶ para saltar de letra, y al encender vuelve al último juego. Además, un modo banco para las pruebas
-automáticas en la consola (`tools/consola`). Descárgala en
-[Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
+💿 **ES — Novedad (noviembre de 2026): v0.6.0-beta, Famicom Disk System.** El OS lanza imágenes `.fds` con tu
+propia BIOS FDS (`EDFC/DISKSYS.ROM`, no se distribuye): cambia de cara solo, guarda lo que el juego escribe en el
+disco al volver con RESET y, cuando las dos caras tienen el mismo ID, se cambia a mano con B + Select. Con el
+sonido del FDS (en la Famicom). Probado en una NES real con 7 juegos (Zelda, Metroid, Doki Doki Panic…). Descárgala
+en [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
 🗂️ **EN — News (November 2026): v0.5.1-beta, sorted menu and test-bench mode.** Alphabetical list (folders first)
 with the selected entry in red, game information under the cursor, ◀▶ to change page and Select+◀▶ to jump by
@@ -100,9 +110,10 @@ letter, and at power-on it goes back to the last game. Plus a test-bench mode fo
 (`tools/consola`). Download it from
 [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
-💾 **ES — Novedad (noviembre de 2026): v0.5.0-beta, partidas con pila.** Nuestro OS guarda las partidas en
-`EDFC/SAVE/<nombre>.srm` (el formato `.sav` de los emuladores) al volver al menú con RESET y también si apagas
-dentro del juego. Probado en una NES real con Zelda. Descárgala en
+🗂️ **ES — Novedad (noviembre de 2026): v0.5.1-beta, menú ordenado y modo banco.** Lista en orden alfabético
+(carpetas primero) con la entrada elegida en rojo, información del juego bajo el cursor, ◀▶ para cambiar de página
+y Select+◀▶ para saltar de letra, y al encender vuelve al último juego. Además, un modo banco para las pruebas
+automáticas en la consola (`tools/consola`). Descárgala en
 [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
 💾 **EN — News (November 2026): v0.5.0-beta, battery saves.** Our OS saves games to `EDFC/SAVE/<name>.srm`
@@ -110,11 +121,10 @@ dentro del juego. Probado en una NES real con Zelda. Descárgala en
 game. Tested on a real NES with Zelda. Download it from
 [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
-🚀 **ES — Novedad (noviembre de 2026): primera compilación completa propia (beta).** Nuestro OS, nuestro
-`255.RBF` y nuestros mappers: en la microSD ya no hace falta **ningún archivo de Krikzz ni de fábrica**; del
-cartucho solo se usa su BIOS, que no se toca. Descárgala en
-[Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases) y sigue su
-`LEEME.md` (copia de seguridad, formato FAT32 con clúster de 32 KB y copia).
+💾 **ES — Novedad (noviembre de 2026): v0.5.0-beta, partidas con pila.** Nuestro OS guarda las partidas en
+`EDFC/SAVE/<nombre>.srm` (el formato `.sav` de los emuladores) al volver al menú con RESET y también si apagas
+dentro del juego. Probado en una NES real con Zelda. Descárgala en
+[Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
 🚀 **EN — News (November 2026): first complete own build (beta).** Our OS, our `255.RBF` and our mappers:
 the microSD card no longer needs **any file from Krikzz or from the factory**; only the cartridge's BIOS is
@@ -122,12 +132,19 @@ used, and it is left untouched. Download it from
 [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases) and follow its
 `LEEME.md` (backup, FAT32 format with 32 KB clusters and copy).
 
-🎉 **ES — Novedad (noviembre de 2026): ya tenemos nuestro primer `OS.BIN` propio funcional.** Arranca
-desde la BIOS del cartucho, lee la microSD, recorre sus carpetas con nombres largos y **lanza juegos con nuestros RBF**: Super Mario
-Bros. y Super Mario Bros. 3 funcionan en una NES real, y el botón RESET vuelve al menú con el cursor sobre
-el juego. Es una versión temprana y experimental; ver [OS propio](README.md#os-propio--own-os).
+🚀 **ES — Novedad (noviembre de 2026): primera compilación completa propia (beta).** Nuestro OS, nuestro
+`255.RBF` y nuestros mappers: en la microSD ya no hace falta **ningún archivo de Krikzz ni de fábrica**; del
+cartucho solo se usa su BIOS, que no se toca. Descárgala en
+[Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases) y sigue su
+`LEEME.md` (copia de seguridad, formato FAT32 con clúster de 32 KB y copia).
 
 🎉 **EN — News (November 2026): we now have our first working `OS.BIN` of our own.** It boots from the
 cartridge BIOS, reads the microSD card, browses its folders with long file names and **launches games with our RBF files**:
 Super Mario Bros. and Super Mario Bros. 3 run on a real NES, and the RESET button returns to the menu with
 the cursor on the game. It is an early, experimental version; see [Own OS](README.md#os-propio--own-os).
+
+
+🎉 **ES — Novedad (noviembre de 2026): ya tenemos nuestro primer `OS.BIN` propio funcional.** Arranca
+desde la BIOS del cartucho, lee la microSD, recorre sus carpetas con nombres largos y **lanza juegos con nuestros RBF**: Super Mario
+Bros. y Super Mario Bros. 3 funcionan en una NES real, y el botón RESET vuelve al menú con el cursor sobre
+el juego. Es una versión temprana y experimental; ver [OS propio](README.md#os-propio--own-os).

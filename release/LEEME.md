@@ -13,17 +13,19 @@ cartucho lee de la tarjeta sale de nuestro repositorio, **sin ningún archivo de
   (`EDFC/MAPS/254.RBF`) y su tabla (`EDFC/MAPROUT.BIN`).
 
 Del cartucho solo se usa su **BIOS** (en la memoria flash del propio cartucho), que no se toca. **Es la primera
-versión estable.** Novedades de la v1.0.0:
+versión estable.** Novedades de la v1.1.0:
 
-- **Menú en inglés, español y portugués de Brasil** (inglés de fábrica; se cambia en Select + Start → «Language /
-  Idioma» y se guarda). El español y el portugués van en el archivo nuevo `EDFC/LANG.BIN`.
-- **Pantalla nueva:** nombres de hasta 30 letras, 21 entradas por página, sin parpadeo; los datos de la tarjeta y del
-  mando solo salen si activas «Diagnóstico».
-- **Errores con ayuda:** cada error dice qué hacer en la línea de abajo, y los avisos se borran solos a los 4 s.
-- **Opciones nuevas:** colores del menú (Clásico, Azul, Verde, Ámbar), «Recordar último juego», «Controles» (resumen
-  de los botones) y «Acerca de». La opción elegida se marca en rojo con su valor.
-- **La versión sale en el título del menú** («OpenFirmware N8 v1.0.0»).
-- Los mappers (RBF) son los mismos de la v0.6.6. Historial completo: `CHANGELOG.md` del repositorio.
+- **Nombres largos que se desplazan:** con el cursor quieto sobre un nombre de más de 30 letras, la fila se desplaza
+  para leerlo entero. Además se ven las extensiones (`.nes`, `.fds`).
+- **Volumen por chip de sonido de expansión** (FDS, VRC6, VRC7, 5B, N163, MMC5): Select + Start → «Volumen…» abre su
+  página; cada juego recibe el volumen de su chip. Si vienes de la v1.0.0, tu volumen se copia a los seis.
+- **Dos opciones de último juego:** «al encender» y «tras RESET» (con «No», al volver de un juego el menú abre la raíz).
+- **Un reset en el menú conserva la carpeta, la página y el cursor** (la ráfaga de resets del kit Lava ya no lo manda
+  arriba).
+- **Arreglado:** al mantener arriba/abajo podía repetir sin la espera inicial después de leer la SD (issue #3).
+- De la v1.0.0: menú en inglés, español y portugués de Brasil (`EDFC/LANG.BIN`), errores con ayuda, colores,
+  «Controles», «Acerca de» y la versión en el título. Los mappers (RBF) son los mismos de la v0.6.6. Historial
+  completo: `CHANGELOG.md` del repositorio.
 
 **EN** — Free (GPL-3.0-or-later) firmware for the microSD card of the **EverDrive N8 China Version** (Chinese
 clone with an EP2C5 FPGA, NON-PRO version; it also works on Krikzz's original N8), **Famicom and NES** cartridges. It is a **complete own build**:
@@ -36,17 +38,19 @@ the factory**:
   (`EDFC/MAPS/254.RBF`) and their table (`EDFC/MAPROUT.BIN`).
 
 Only the cartridge's **BIOS** (in the cartridge's own flash memory) is used, and it is left untouched. **This is the
-first stable version.** New in v1.0.0:
+first stable version.** New in v1.1.0:
 
-- **Menu in English, Spanish and Brazilian Portuguese** (English by default; change it in Select + Start →
-  "Language / Idioma", and it is saved). Spanish and Portuguese are in the new `EDFC/LANG.BIN` file.
-- **New screen:** names up to 30 letters, 21 entries per page, no flicker; card and controller data only appear if
-  you turn on "Diagnostics".
-- **Errors with help:** each error says what to do on the line below, and notices clear by themselves after 4 s.
-- **New options:** menu colours (Classic, Blue, Green, Amber), "Remember last game", "Controls" (button summary) and
-  "About". The selected option is marked in red together with its value.
-- **The version is shown in the menu title** ("OpenFirmware N8 v1.0.0").
-- The mappers (RBF files) are the same as in v0.6.6. Full history: `CHANGELOG.md` in the repository.
+- **Long names scroll:** with the cursor resting on a name longer than 30 letters, the row scrolls so you can read it
+  whole. File extensions (`.nes`, `.fds`) are shown too.
+- **Volume per expansion sound chip** (FDS, VRC6, VRC7, 5B, N163, MMC5): Select + Start → "Expansion audio volume"
+  opens its page; each game gets its chip's volume. Coming from v1.0.0, your volume is copied to all six.
+- **Two last-game options:** "at power-on" and "after RESET" (with "No", coming back from a game opens the root).
+- **A reset in the menu keeps the folder, page and cursor** (the Lava kit's burst of resets no longer sends it to the
+  top).
+- **Fixed:** holding up/down could repeat with no initial delay after an SD card read (issue #3).
+- From v1.0.0: menu in English, Spanish and Brazilian Portuguese (`EDFC/LANG.BIN`), errors with help, colours,
+  "Controls", "About" and the version in the title. The mappers (RBF files) are the same as in v0.6.6. Full history:
+  `CHANGELOG.md` in the repository.
 
 ## Qué contiene / Contents
 
@@ -186,15 +190,17 @@ NES, and FAT32 with 32 KB and 512 bytes and FAT16 in our emulator of the cartrid
 
 ### Actualizar desde una versión anterior / Updating from an earlier version
 
-**ES** — Desde la **v0.6.0 o posterior**: copia encima `SD/EDFC/OS.BIN` y añade `SD/EDFC/LANG.BIN` (nuevo). Los RBF y
-el `MAPROUT.BIN` no cambian desde la v0.6.6 (desde la v0.6.0–v0.6.5, copia también `SD/EDFC/MAPS/` entera). El menú
-saldrá en inglés: cámbialo en Select + Start. Desde versiones más antiguas, o si el menú dice «RBF fragmentado en la
-SD», formatea y copia `EDFC` la primera. Tus partidas de `EDFC/SAVE` se conservan.
+**ES** — Desde la **v1.0.0**: copia encima `SD/EDFC/OS.BIN` y `SD/EDFC/LANG.BIN` (los dos cambian). Desde la **v0.6.0 a
+la v0.6.6**: además, `LANG.BIN` es nuevo y el menú saldrá en inglés (cámbialo en Select + Start); los RBF y el
+`MAPROUT.BIN` no cambian desde la v0.6.6 (desde la v0.6.0–v0.6.5, copia también `SD/EDFC/MAPS/` entera). Desde
+versiones más antiguas, o si el menú dice «RBF fragmentado en la SD», formatea y copia `EDFC` la primera. Tus partidas
+de `EDFC/SAVE` se conservan.
 
-**EN** — From **v0.6.0 or later**: copy `SD/EDFC/OS.BIN` over yours and add `SD/EDFC/LANG.BIN` (new). The RBF files and
-`MAPROUT.BIN` have not changed since v0.6.6 (from v0.6.0–v0.6.5, also copy the whole `SD/EDFC/MAPS/`). The menu will
-come up in English: change it in Select + Start. From older versions, or if the menu says "RBF fragmented on the SD",
-format and copy `EDFC` first. Your saves in `EDFC/SAVE` are kept.
+**EN** — From **v1.0.0**: copy `SD/EDFC/OS.BIN` and `SD/EDFC/LANG.BIN` over yours (both change). From **v0.6.0 to
+v0.6.6**: also, `LANG.BIN` is new and the menu will come up in English (change it in Select + Start); the RBF files and
+`MAPROUT.BIN` have not changed since v0.6.6 (from v0.6.0–v0.6.5, also copy the whole `SD/EDFC/MAPS/`). From older
+versions, or if the menu says "RBF fragmented on the SD", format and copy `EDFC` first. Your saves in `EDFC/SAVE` are
+kept.
 
 ### Si no arranca / If it does not boot
 
