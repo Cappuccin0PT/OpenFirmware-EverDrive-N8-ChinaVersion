@@ -53,12 +53,14 @@ fuzzing, simulation testbenches and real games on the console.
 
 ## Cartuchos probados / Tested cartridges
 
-**ES** — El firmware se ha probado y funciona en estos cartuchos. Todos son clones chinos del EverDrive N8; **no
-sirve para el EverDrive N8 PRO original de Krikzz**, que es otro hardware. Si lo pruebas en otro cartucho, cuéntanos
+**ES** — El firmware se ha probado y funciona en estos cartuchos: clones chinos del EverDrive N8 y también el
+**EverDrive N8 original de Krikzz** (el «legacy», con la misma FPGA Cyclone II EP2C5). **No sirve para el EverDrive N8
+PRO de Krikzz**, que es otro hardware. Si lo pruebas en otro cartucho, cuéntanos
 en un *issue* cuál es (mejor con una foto de la placa) y qué tal ha ido.
 
-**EN** — The firmware has been tested and works on these cartridges. They are all Chinese clones of the EverDrive
-N8; **it does not work on Krikzz's original EverDrive N8 PRO**, which is different hardware. If you try it on
+**EN** — The firmware has been tested and works on these cartridges: Chinese clones of the EverDrive N8 and also
+**Krikzz's original EverDrive N8** (the "legacy" one, with the same Cyclone II EP2C5 FPGA). **It does not work on
+Krikzz's EverDrive N8 PRO**, which is different hardware. If you try it on
 another cartridge, please tell us in an *issue* which one it is (ideally with a photo of the board) and how it went.
 
 ### EverDrive-N8 China Version (NES, 72 pines / 72 pins)
@@ -152,6 +154,24 @@ CPLDs. Tested on a Simba's Junior II famiclone (it came with the factory firmwar
 <a href="https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/3">issue #3</a>. ·
 <b>EN</b> — Photos by <a href="https://github.com/Kert">Kert</a>, who tested it in
 <a href="https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/3">issue #3</a>.</sub>
+
+### EverDrive N8 original de Krikzz / Krikzz's original EverDrive N8 («legacy», NES)
+
+**ES** — El cartucho original de Krikzz, placa `V1.1 14.12.12`, con FPGA Altera Cyclone II EP2C5T144C8N y CPLD
+Altera MAX II.
+
+**EN** — Krikzz's original cartridge, board `V1.1 14.12.12`, with an Altera Cyclone II EP2C5T144C8N FPGA and an Altera
+MAX II CPLD.
+
+<p>
+<img src="docs/img/cartuchos/n8-krikzz-v11-placa-frente.jpg" alt="EverDrive N8 original de Krikzz, placa por la cara FRONT SIDE / board, FRONT SIDE" width="300">
+<img src="docs/img/cartuchos/n8-krikzz-v11-placa-dorso.jpg" alt="EverDrive N8 original de Krikzz, placa por la cara BACK SIDE / board, BACK SIDE" width="300">
+</p>
+
+<sub><b>ES</b> — Fotos de un miembro del grupo de Facebook que lo probó, en
+<a href="https://www.facebook.com/groups/592467477571536/posts/3829041603914091/?comment_id=3829180850566833&amp;reply_comment_id=3829234110561507">este comentario</a>. ·
+<b>EN</b> — Photos by a member of the Facebook group who tested it, in
+<a href="https://www.facebook.com/groups/592467477571536/posts/3829041603914091/?comment_id=3829180850566833&amp;reply_comment_id=3829234110561507">this comment</a>.</sub>
 
 ## Instalación / Installation
 
