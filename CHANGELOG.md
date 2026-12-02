@@ -6,6 +6,20 @@
 **EN** — What is new in each published version, newest first. Downloads are on
 [Releases](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/releases).
 
+➕ **ES — Sin publicar: mapper 208 (Street Fighter IV de Gouder).** Nuevo en el `105.RBF` (grupo MMC3c): registro de
+PRG de 32 KiB y mirroring en $4800/$6800, protección en $5000/$5800 (tabla de 256 bytes, lectura en $5800-$5FFF) y
+CHR/IRQ del MMC3. Su contador solo cuenta mientras la PPU dibuja y una vez por línea: los accesos a $2006/$2007 del
+NMI (paleta en $3F00) metían cuentas de más y los cortes de pantalla del juego salían en líneas equivocadas. Probado
+en un N8 chino con el OS propio (Street Fighter IV y, para el resto del RBF, Super Mario Bros. 3). Aporte de
+Cappuccin0PT.
+
+➕ **EN — Unreleased: mapper 208 (Gouder's Street Fighter IV).** New in `105.RBF` (MMC3c group): 32 KiB PRG and
+mirroring register at $4800/$6800, protection at $5000/$5800 (256-byte table, read back at $5800-$5FFF) and MMC3
+CHR/IRQ. Its counter only counts while the PPU is rendering and once per line: the NMI's $2006/$2007 accesses
+(palette at $3F00) added extra counts and the game's screen splits landed on the wrong lines. Tested on a Chinese
+N8 with our own OS (Street Fighter IV and, for the rest of the RBF, Super Mario Bros. 3). Contributed by
+Cappuccin0PT.
+
 🎉 **ES — Novedad (30-11-2026): v1.0.0, la primera versión estable.** Menú en **inglés, español y portugués de
 Brasil** (inglés de fábrica; Select+Start → «Language / Idioma»; el español y el portugués van en `EDFC/LANG.BIN`).
 Pantalla nueva sin parpadeo, con nombres de 30 letras y 21 entradas por página; el diagnóstico solo sale si se activa.

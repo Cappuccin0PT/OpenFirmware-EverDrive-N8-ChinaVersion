@@ -579,3 +579,23 @@ no hay ROM. Regresión del 102: Battle Fleet (19), Senjou no Ookami (94) y Time 
 
 - RBF 100: 3639 LE (79 %), holgura 7,57 ns. Los demás RBF no cambian de contenido (102: 77 %, 106: 69 % con 0,81 ns);
   ninguno pasa del 85 %. OS: `probar_os.py` 268/268 (23 nuevas de la EEPROM).
+
+## Mapper 208 (Gouder 37017, Street Fighter IV) (2026-12-02)
+
+- En el `105.RBF`, como variante del grupo 2 de `mapper_mmc3.v` (`M208`). Datos públicos: NESdev Wiki
+  «INES Mapper 208» y FCEUmm (`208.c`, tabla de protección comparada byte a byte).
+- $4800-$4FFF y $6800-$6FFF: D0 y D4 = banco de 32 KiB (`{D4, D0}`), D5 = mirroring (1 horizontal). Al encender
+  vale $11 (último banco). El MMC3 solo hace CHR e IRQ; $A000 no cambia el mirroring.
+- $5000-$57FF: índice; $5800-$5FFF: cuatro bytes (A1-A0) = D XOR tabla[índice], que se leen en $5800-$5FFF
+  (`cpu_doe`; `n8_top.v` deja conducir al `do_504` con el 208). El juego escribe ahí código y salta a $5800.
+- Sin PRG-RAM.
+- IRQ: el contador del 208 solo avanza si A13 cambió hace menos de ~2,4 µs (la PPU está dibujando) y como mucho una
+  vez cada 50 bajadas de M2 (una línea son ~114). El NMI del juego no recarga el contador ($C001) y escribe la paleta
+  en $3F00 (A12 alto): con el filtro normal esa subida contaba como una línea y los cortes del título, la selección
+  y el marcador de la lucha salían desplazados (visto en el N8 de Krikzz con el mismo núcleo). Las demás variantes
+  no cambian.
+- ROM conocida: la de GoodNES/No-Intro lleva mapper 189 en la cabecera; hay que poner 208 (bytes 6 y 7).
+- Probado en un N8 chino de Famicom con el OS propio: Street Fighter IV sin fallos gráficos y Super Mario Bros. 3.
+  Banco de pruebas: casos nuevos en `tb_mmc3c_direct.v` (no ejecutados al preparar el cambio: falta correr
+  `make -C hdl sim`).
+
