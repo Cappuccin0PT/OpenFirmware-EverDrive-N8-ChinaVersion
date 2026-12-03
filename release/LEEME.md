@@ -4,7 +4,7 @@
 > project on **[Ko-fi](https://ko-fi.com/luiskaycardi)**.
 
 **ES** — Firmware libre (GPL-3.0-or-later) para la microSD del **EverDrive N8 China Version** (clon chino con
-FPGA EP2C5, versión NO-PRO) de **Famicom y NES**. Es una **compilación completa y propia**: todo lo que el
+FPGA EP2C5, versión NO-PRO; también funciona en el N8 original de Krikzz) de **Famicom y NES**. Es una **compilación completa y propia**: todo lo que el
 cartucho lee de la tarjeta sale de nuestro repositorio, **sin ningún archivo de Krikzz ni de fábrica**:
 
 - nuestro **OS** (`EDFC/OS.BIN`): el menú, escrito desde cero;
@@ -13,20 +13,22 @@ cartucho lee de la tarjeta sale de nuestro repositorio, **sin ningún archivo de
   (`EDFC/MAPS/254.RBF`) y su tabla (`EDFC/MAPROUT.BIN`).
 
 Del cartucho solo se usa su **BIOS** (en la memoria flash del propio cartucho), que no se toca. **Es la primera
-versión estable.** Novedades de la v1.0.0:
+versión estable.** Novedades de la v1.1.0:
 
-- **Menú en inglés, español y portugués de Brasil** (inglés de fábrica; se cambia en Select + Start → «Language /
-  Idioma» y se guarda). El español y el portugués van en el archivo nuevo `EDFC/LANG.BIN`.
-- **Pantalla nueva:** nombres de hasta 30 letras, 21 entradas por página, sin parpadeo; los datos de la tarjeta y del
-  mando solo salen si activas «Diagnóstico».
-- **Errores con ayuda:** cada error dice qué hacer en la línea de abajo, y los avisos se borran solos a los 4 s.
-- **Opciones nuevas:** colores del menú (Clásico, Azul, Verde, Ámbar), «Recordar último juego», «Controles» (resumen
-  de los botones) y «Acerca de». La opción elegida se marca en rojo con su valor.
-- **La versión sale en el título del menú** («OpenFirmware N8 v1.0.0»).
-- Los mappers (RBF) son los mismos de la v0.6.6. Historial completo: `CHANGELOG.md` del repositorio.
+- **Nombres largos que se desplazan:** con el cursor quieto sobre un nombre de más de 30 letras, la fila se desplaza
+  para leerlo entero. Además se ven las extensiones (`.nes`, `.fds`).
+- **Volumen por chip de sonido de expansión** (FDS, VRC6, VRC7, 5B, N163, MMC5): Select + Start → «Volumen…» abre su
+  página; cada juego recibe el volumen de su chip. Si vienes de la v1.0.0, tu volumen se copia a los seis.
+- **Dos opciones de último juego:** «al encender» y «tras RESET» (con «No», al volver de un juego el menú abre la raíz).
+- **Un reset en el menú conserva la carpeta, la página y el cursor** (la ráfaga de resets del kit Lava ya no lo manda
+  arriba).
+- **Arreglado:** al mantener arriba/abajo podía repetir sin la espera inicial después de leer la SD (issue #3).
+- De la v1.0.0: menú en inglés, español y portugués de Brasil (`EDFC/LANG.BIN`), errores con ayuda, colores,
+  «Controles», «Acerca de» y la versión en el título. Los mappers (RBF) son los mismos de la v0.6.6. Historial
+  completo: `CHANGELOG.md` del repositorio.
 
 **EN** — Free (GPL-3.0-or-later) firmware for the microSD card of the **EverDrive N8 China Version** (Chinese
-clone with an EP2C5 FPGA, NON-PRO version), **Famicom and NES** cartridges. It is a **complete own build**:
+clone with an EP2C5 FPGA, NON-PRO version; it also works on Krikzz's original N8), **Famicom and NES** cartridges. It is a **complete own build**:
 everything the cartridge reads from the card comes from our repository, **with no file from Krikzz or from
 the factory**:
 
@@ -36,17 +38,19 @@ the factory**:
   (`EDFC/MAPS/254.RBF`) and their table (`EDFC/MAPROUT.BIN`).
 
 Only the cartridge's **BIOS** (in the cartridge's own flash memory) is used, and it is left untouched. **This is the
-first stable version.** New in v1.0.0:
+first stable version.** New in v1.1.0:
 
-- **Menu in English, Spanish and Brazilian Portuguese** (English by default; change it in Select + Start →
-  "Language / Idioma", and it is saved). Spanish and Portuguese are in the new `EDFC/LANG.BIN` file.
-- **New screen:** names up to 30 letters, 21 entries per page, no flicker; card and controller data only appear if
-  you turn on "Diagnostics".
-- **Errors with help:** each error says what to do on the line below, and notices clear by themselves after 4 s.
-- **New options:** menu colours (Classic, Blue, Green, Amber), "Remember last game", "Controls" (button summary) and
-  "About". The selected option is marked in red together with its value.
-- **The version is shown in the menu title** ("OpenFirmware N8 v1.0.0").
-- The mappers (RBF files) are the same as in v0.6.6. Full history: `CHANGELOG.md` in the repository.
+- **Long names scroll:** with the cursor resting on a name longer than 30 letters, the row scrolls so you can read it
+  whole. File extensions (`.nes`, `.fds`) are shown too.
+- **Volume per expansion sound chip** (FDS, VRC6, VRC7, 5B, N163, MMC5): Select + Start → "Expansion audio volume"
+  opens its page; each game gets its chip's volume. Coming from v1.0.0, your volume is copied to all six.
+- **Two last-game options:** "at power-on" and "after RESET" (with "No", coming back from a game opens the root).
+- **A reset in the menu keeps the folder, page and cursor** (the Lava kit's burst of resets no longer sends it to the
+  top).
+- **Fixed:** holding up/down could repeat with no initial delay after an SD card read (issue #3).
+- From v1.0.0: menu in English, Spanish and Brazilian Portuguese (`EDFC/LANG.BIN`), errors with help, colours,
+  "Controls", "About" and the version in the title. The mappers (RBF files) are the same as in v0.6.6. Full history:
+  `CHANGELOG.md` in the repository.
 
 ## Qué contiene / Contents
 
@@ -67,20 +71,20 @@ first stable version.** New in v1.0.0:
 ## Requisitos / Requirements
 
 **ES**
-- Un **clon chino del EverDrive N8**, de NES o de Famicom. Probado y funcionando en: **EverDrive-N8 China
+- Un **EverDrive N8** de NES o de Famicom: un clon chino o el N8 original de Krikzz. Probado y funcionando en: **EverDrive-N8 China
   Version** de NES (placa `V2.0 2025-1`, `WB211982`), **EverGenesis-N8** de Famicom (placa `V3.1 2024.07`),
-  **EverDrive-N8 Plus Low Power Consumption**, **EverDrive-N8 Plus KY** y **EverDrive-N8 Pro** (clon). Fotos en el
-  README del repositorio. **No sirve para el EverDrive N8 PRO original de Krikzz** ni para su N8 original.
+  **EverDrive-N8 Plus Low Power Consumption**, **EverDrive-N8 Plus KY**, **EverDrive-N8 Pro** (clon), **EverGenesis N8** azul de Famicom y el **EverDrive N8 original de Krikzz** (placa `V1.1 14.12.12`). Fotos en el
+  README del repositorio. **No sirve para el EverDrive N8 PRO de Krikzz.**
 - Una **microSD SDHC de 4 a 32 GB** (también vale una SDSC de 2 GB o menos). Las de 64 GB o más vienen en exFAT:
   sirven si se formatean en FAT32 (ver abajo), pero no hacen falta.
 - Un PC con lector de tarjetas.
 - Probado en una **NES NTSC** y en una **Famicom**.
 
 **EN**
-- A **Chinese clone of the EverDrive N8**, NES or Famicom. Tested and working on: the NES **EverDrive-N8
+- An **EverDrive N8**, NES or Famicom: a Chinese clone or Krikzz's original N8. Tested and working on: the NES **EverDrive-N8
   China Version** (board `V2.0 2025-1`, `WB211982`), the Famicom **EverGenesis-N8** (board `V3.1 2024.07`), the
-  **EverDrive-N8 Plus Low Power Consumption**, the **EverDrive-N8 Plus KY** and the **EverDrive-N8 Pro** (clone).
-  Photos in the repository README. **It does not work on Krikzz's original EverDrive N8 PRO** or his original N8.
+  **EverDrive-N8 Plus Low Power Consumption**, the **EverDrive-N8 Plus KY**, the **EverDrive-N8 Pro** (clone), the blue Famicom **EverGenesis N8** and **Krikzz's original EverDrive N8** (board `V1.1 14.12.12`).
+  Photos in the repository README. **It does not work on Krikzz's EverDrive N8 PRO.**
 - An **SDHC microSD card from 4 to 32 GB** (an SDSC card of 2 GB or less also works). Cards of 64 GB or more
   come formatted as exFAT: they work if formatted as FAT32 (see below), but they are not needed.
 - A PC with a card reader.
@@ -186,15 +190,17 @@ NES, and FAT32 with 32 KB and 512 bytes and FAT16 in our emulator of the cartrid
 
 ### Actualizar desde una versión anterior / Updating from an earlier version
 
-**ES** — Desde la **v0.6.0 o posterior**: copia encima `SD/EDFC/OS.BIN` y añade `SD/EDFC/LANG.BIN` (nuevo). Los RBF y
-el `MAPROUT.BIN` no cambian desde la v0.6.6 (desde la v0.6.0–v0.6.5, copia también `SD/EDFC/MAPS/` entera). El menú
-saldrá en inglés: cámbialo en Select + Start. Desde versiones más antiguas, o si el menú dice «RBF fragmentado en la
-SD», formatea y copia `EDFC` la primera. Tus partidas de `EDFC/SAVE` se conservan.
+**ES** — Desde la **v1.0.0**: copia encima `SD/EDFC/OS.BIN` y `SD/EDFC/LANG.BIN` (los dos cambian). Desde la **v0.6.0 a
+la v0.6.6**: además, `LANG.BIN` es nuevo y el menú saldrá en inglés (cámbialo en Select + Start); los RBF y el
+`MAPROUT.BIN` no cambian desde la v0.6.6 (desde la v0.6.0–v0.6.5, copia también `SD/EDFC/MAPS/` entera). Desde
+versiones más antiguas, o si el menú dice «RBF fragmentado en la SD», formatea y copia `EDFC` la primera. Tus partidas
+de `EDFC/SAVE` se conservan.
 
-**EN** — From **v0.6.0 or later**: copy `SD/EDFC/OS.BIN` over yours and add `SD/EDFC/LANG.BIN` (new). The RBF files and
-`MAPROUT.BIN` have not changed since v0.6.6 (from v0.6.0–v0.6.5, also copy the whole `SD/EDFC/MAPS/`). The menu will
-come up in English: change it in Select + Start. From older versions, or if the menu says "RBF fragmented on the SD",
-format and copy `EDFC` first. Your saves in `EDFC/SAVE` are kept.
+**EN** — From **v1.0.0**: copy `SD/EDFC/OS.BIN` and `SD/EDFC/LANG.BIN` over yours (both change). From **v0.6.0 to
+v0.6.6**: also, `LANG.BIN` is new and the menu will come up in English (change it in Select + Start); the RBF files and
+`MAPROUT.BIN` have not changed since v0.6.6 (from v0.6.0–v0.6.5, also copy the whole `SD/EDFC/MAPS/`). From older
+versions, or if the menu says "RBF fragmented on the SD", format and copy `EDFC` first. Your saves in `EDFC/SAVE` are
+kept.
 
 ### Si no arranca / If it does not boot
 
@@ -229,10 +235,12 @@ with your factory SD card it works exactly as before.
   sus tamaños y si tiene pila.
 - **◀ / ▶**: cambiar de página (21 entradas por página). **Select + ◀ / ▶**: saltar a la letra anterior o siguiente.
 - **A o Start**: entrar en una carpeta o lanzar el juego. **B**: volver a la carpeta de arriba.
-- **Select + Start**: opciones. Arriba/abajo elige, ◀ ▶ cambia el valor, A (o ▶) abre «Controles» y «Acerca de», B
-  guarda y sale. Opciones: idioma, volumen del sonido de expansión (−4 a +4; 0 = calibrado; solo se oye en la Famicom
-  o en una NES modificada), diagnóstico, colores y «Recordar último juego» (al encender, vuelve a la carpeta del último
-  juego con el cursor sobre él). Se guardan en la memoria con pila del cartucho.
+- **Select + Start**: opciones. Arriba/abajo elige, ◀ ▶ cambia el valor, A (o ▶) abre «Volumen», «Controles» y «Acerca
+  de», B guarda y sale. Opciones: idioma, diagnóstico, colores, «Último juego al encender» y «Último juego tras RESET»
+  (vuelven a la carpeta del último juego con el cursor sobre él; con No, abren la raíz) y el volumen del sonido de
+  expansión, una página con un volumen por chip (FDS, VRC6, VRC7, 5B, N163, MMC5; −4 a +4; 0 = calibrado; solo se oye
+  en la Famicom o en una NES modificada). Se guardan en la memoria con pila del cartucho.
+- Con el cursor quieto sobre un **nombre largo** (más de 30 letras), al segundo el nombre se desplaza para verse entero.
 - **RESET** de la consola dentro de un juego: vuelve al menú, con el cursor sobre el juego, y guarda la partida. Con
   el kit Lava RGB: Select 2,5 s y después Select + A 5 s. Con Select pulsado el menú no lanza nada.
 - **Modo banco** (para pruebas automáticas con un PC, `tools/consola` del repositorio): si la tarjeta tiene
@@ -262,10 +270,12 @@ with your factory SD card it works exactly as before.
   and whether it has a battery.
 - **◀ / ▶**: change page (21 entries per page). **Select + ◀ / ▶**: jump to the previous or next letter.
 - **A or Start**: enter a folder or launch the game. **B**: go back to the folder above.
-- **Select + Start**: options. Up/down chooses, ◀ ▶ changes the value, A (or ▶) opens "Controls" and "About", B saves
-  and leaves. Options: language, expansion audio volume (−4 to +4; 0 = calibrated; only heard on a Famicom or a modded
-  NES), diagnostics, colours and "Remember last game" (at power-on, back to the last game's folder with the cursor on
-  it). They are kept in the cartridge's battery-backed memory.
+- **Select + Start**: options. Up/down chooses, ◀ ▶ changes the value, A (or ▶) opens "Volume", "Controls" and "About",
+  B saves and leaves. Options: language, diagnostics, colours, "Last game at power-on" and "Last game after RESET"
+  (back to the last game's folder with the cursor on it; with No, they open the root) and the expansion audio volume,
+  a page with one volume per chip (FDS, VRC6, VRC7, 5B, N163, MMC5; −4 to +4; 0 = calibrated; only heard on a Famicom
+  or a modded NES). They are kept in the cartridge's battery-backed memory.
+- With the cursor still on a **long name** (over 30 letters), after one second the name scrolls to show it in full.
 - Console **RESET** inside a game: back to the menu, with the cursor on the game, and the save is written. With the
   Lava RGB kit: Select for 2.5 s, then Select + A for 5 s. While Select is held the menu launches nothing.
 - **Test-bench mode** (for automated tests with a PC, the repository's `tools/consola`): if the card has

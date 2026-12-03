@@ -12,14 +12,14 @@
 ; Contrato con el lanzador de juegos (etapa 3): justo antes de escribir el reg 131, poner `en_juego` = 1 y guardar en
 ; `ultimo_juego` lo que haga falta para volver a él (por ejemplo, el índice en la lista). Aquí se lee y se borra.
 ;
-; La zona de estado (segmento ESTADO, $FB00) forma parte del OS.BIN, que vive en la PRG-RAM: sobrevive a los resets y
+; La zona de estado (segmento ESTADO, $FB40) forma parte del OS.BIN, que vive en la PRG-RAM: sobrevive a los resets y
 ; la BIOS la vuelve a poner a cero al cargar el archivo en cada encendido.
 
         .setcpu "6502"
 
         .include "os.inc"
         .export reset, nada
-        .export tipo_arranque, arranques, resets, vueltas, ultimo_juego, en_juego
+        .export tipo_arranque, arranques, resets, vueltas, ultimo_juego, en_juego, ult_pagina, ult_fila
         .export e_a, e_x, e_y, e_s, e_p, e_regs, e_4403
         .import principal, nmi
 
@@ -36,6 +36,8 @@ resets:         .res 1          ; resets dentro del OS
 vueltas:        .res 1          ; vueltas desde un juego
 en_juego:       .res 1          ; lo pone el lanzador antes de saltar al juego
 ultimo_juego:   .res 2          ; lo deja el lanzador; el menú lo usa para poner el cursor
+ult_pagina:     .res 1          ; página y fila del cursor del menú (principal.s los guarda en cada fotograma): un RESET
+ult_fila:       .res 1          ; en el menú los recupera
 e_a:            .res 1          ; registros de la CPU al entrar (diagnóstico)
 e_x:            .res 1
 e_y:            .res 1

@@ -13,6 +13,8 @@
 ;   5. copiar la PRG por la ventana $4800 (reg 128) y la CHR por la PPU (reg 130);
 ;   6. regs 132 (PRG), 133 (CHR), 134 (byte 6 de la cabecera), 136 (reset corto), 137 (volumen), marca de partida pendiente (con
 ;      pila), marca en_juego y, desde la RAM, reg 131 = mapper y salto al vector de reset del juego.
+; Volumen del sonido de expansión (reg 137): el paso del chip del mapper (vol_reg: FDS, VRC6, VRC7, 5B, N163, MMC5); un mapper
+; sin chip lleva 4, el calibrado.
 ; Solo vuelve si algo falla: acarreo = 1 y l_error.
 
         .setcpu "6502"
@@ -42,6 +44,7 @@ REG_CHR_TAM  = 133
 REG_MAP_CFG  = 134
 REG_CART_CFG = 136
 REG_VOLUMEN  = 137              ; volumen del sonido de expansión: 0-8, 4 = calibrado (principal.s: opciones)
+VOL_CHIPS    = 7                ; mappers con chip de sonido de expansión (vol_mapper)
 VENTANA      = $4800
 
         .segment "ZEROPAGE"
@@ -399,8 +402,17 @@ lanzar:
         ldx     #REG_CART_CFG
         lda     #0                      ; reset corto: el reset vuelve al OS
         jsr     fpga_reg
-        ldx     #REG_VOLUMEN
-        lda     vol_reg
+        lda     l_mapper                ; el volumen del chip de sonido de este mapper (otros: 4, el calibrado)
+        ldy     #VOL_CHIPS - 1
+@vol:   cmp     vol_mapper,y
+        beq     @vhay
+        dey
+        bpl     @vol
+        lda     #4
+        bne     @vreg
+@vhay:  ldx     vol_chip,y
+        lda     vol_reg,x
+@vreg:  ldx     #REG_VOLUMEN
         jsr     fpga_reg
         lda     l_sin_partida
         bne     @salto
@@ -780,6 +792,9 @@ n_edfc:     .byte "EDFC       "
 n_maps:     .byte "MAPS       "
 n_maprout:  .byte "MAPROUT BIN"
 n_rbf:      .byte "000     RBF"
+; Chip de sonido de expansión de cada mapper y su sitio en vol_reg (principal.s): FDS, VRC6 (24 y 26), VRC7, 5B, N163, MMC5
+vol_mapper: .byte 254, 24, 26, 85, 69, 19, 5
+vol_chip:   .byte 0, 1, 1, 2, 3, 4, 5
 
 ; ---------------------------------------------------------------------------------------------- en la RAM
 ; Estas dos rutinas se copian a la RAM de la CPU ($0200) antes de usarlas: mientras el FPGA se configura, y en

@@ -38,7 +38,7 @@
         .import sd_iniciar, sd_error, sd_r1, sd_sdhc
         .import fat_montar, dir_abrir_raiz, dir_abrir_c, dir_siguiente, dir_guardar, dir_restaurar, ent_clus
         .import fat_error, fat_tipo, fat_spc, lfn_buf, lfn_val
-        .import lanzar, l_error, nombre_rbf, ultimo_juego
+        .import lanzar, l_error, nombre_rbf, ultimo_juego, ult_pagina, ult_fila
         .import partida_pendiente, pt_err, banco_marca, fds_pend, fds_copiar
         .import orden_ini, orden_clave, orden_fin, orden_k, orden_letra, ord_ok, orden_pos_ptr, orden_pos_traer
         .import orden_puesto
@@ -48,6 +48,9 @@
         .importzp l_mapper
         .importzp dir_ent, dir_pos, clus
 
+ESC_ESPERA = 60                 ; fotogramas quieto con el nombre al principio antes de desplazarlo: 1 s
+ESC_PASO   = 8                  ; fotogramas por letra
+ESC_FINAL  = 90                 ; fotogramas quieto con el final a la vista: 1,5 s
 AVISO_FOT = 240                ; fotogramas que dura un aviso (M_GUARDADA, M_DISCO): 4 s
 FILA_AYU = FILAS + 2            ; fila de filas_txt para la fila 27 de la pantalla
 BLOQ    = 16                    ; entradas por bloque de la caché pag_pos (posición del recorrido al principio de cada uno)
@@ -92,6 +95,9 @@ info_cnt:   .res 1              ; fotogramas que faltan para leer la informació
 info_borrar: .res 1             ; 1 = vaciar la fila 26 (el cursor se ha movido)
 rep_dir:    .res 1              ; dirección mantenida y fotogramas que lleva (repetición)
 rep_cnt:    .res 1
+dir_min:    .res 1              ; las direcciones que han estado pulsadas en TODAS las lecturas del mando desde la última vez que repetir
+                                ; miró (la NMI hace el AND; $FF = ninguna soltada). El OS puede estar bloqueado leyendo la SD varios
+                                ; fotogramas sin llamar a repetir: una dirección soltada y vuelta a pulsar en ese tiempo no cuenta como mantenida.
 sel_k:      .res 2              ; k (orden de la FAT) de la entrada del cursor (buscar_sel)
 cur_k:      .res 2              ; k donde hay que poner el cursor después de recorrer la carpeta
 cur_k_ok:   .res 1
@@ -105,16 +111,23 @@ idi_fallo:  .res 1              ; L_SINLANG si al arrancar no se pudo cargar el 
 mando_lo:   .res 1              ; byte bajo de la dirección de la PPU donde van los botones del mando en vivo (diagnóstico)
 
         .segment "BSS"
-vol_reg:    .res 1              ; volumen del sonido de expansión: 0-8 (4 = calibrado), el valor del reg 137
+vol_reg:    .res 6              ; volumen del sonido de expansión de cada chip: FDS, VRC6, VRC7, 5B, N163, MMC5; 0-8 (4 = calibrado),
+                                ; el valor del reg 137 al lanzar un juego con ese chip (lanzar.s)
 opc_bits:   .res 1              ; opciones: bit 0 = diagnóstico a la vista (de fábrica, 0); bit 1 = 1: no abrir el último juego al
                                 ; encender (de fábrica, 0 = sí); bits 2-3 = tema de colores (0 = clásico); bits 4-5 = idioma
-                                ; (0 inglés, 1 español, 2 portugués; el 3 no vale) (opciones.s, idioma.s)
+                                ; (0 inglés, 1 español, 2 portugués; el 3 no vale); bit 6 = 1: tras RESET en un juego, el menú
+                                ; abre la raíz con el cursor arriba (de fábrica, 0 = vuelve al juego) (opciones.s, idioma.s)
 diag_err:   .res 1              ; código del error de la tarjeta o de la FAT que se ve en la fila de la SD
+esc_act:    .res 1              ; 1 = el nombre de la fila elegida se desplaza (esc_pinta)
+esc_pos:    .res 1              ; letras que se ha desplazado ya (0 = la fila tal como está en filas_txt)
+esc_max:    .res 1              ; las que se desplaza en total (el nombre menos ANCHO letras)
+esc_cnt:    .res 1              ; fotogramas hasta el siguiente paso
 
         .segment "GRANDE"
 pag_pos:    .res 12 * MAX_PAG   ; posición del recorrido al principio de cada página (fat.s: dir_guardar)
 filas_txt:  .res (FILAS + 3) * ANCHO    ; fila 0: cabecera (carpeta y página); 1-20: la lista; 21: información; 22: fila 27 de la pantalla
 filas_dir:  .res FILAS          ; $10 = la fila es una carpeta
+esc_buf:    .res LFN_MAX + 1    ; el nombre entero de la fila elegida (con extensión, y «/» si es carpeta), para desplazarlo
 corto_buf:  .res 14             ; nombre 8.3 como texto
 num_buf:    .res 8
 ruta_n:     .res 1              ; profundidad (0 = raíz)
@@ -142,6 +155,8 @@ RUTA_TAM = 1 + 4 * PROF + PROF + PROF + NOM * PROF      ; ruta_n ... ruta_nom, s
 .endmacro
 
 principal:
+        lda     #$FF
+        sta     dir_min
         lda     tipo_arranque           ; al encender: el código del FDS al banco 8, antes de usar la zona de trabajo
         bne     :+
         jsr     fds_copiar
@@ -206,7 +221,21 @@ principal:
 @no_frio2:
         lda     tipo_arranque           ; al volver de un juego: el cursor sobre él (su k en la carpeta)
         cmp     #TIPO_VUELTA
-        bne     @abrir
+        beq     @vuelta
+        lda     ult_pagina              ; un RESET en el menú: la carpeta (ruta_n) y la página y la fila del cursor que había
+        sta     pagina                  ; (leer_pagina deja la página y el cursor dentro de la carpeta si ya no caben)
+        lda     ult_fila
+        sta     fila_c
+        jmp     @abrir
+@vuelta:
+        lda     opc_bits
+        and     #%01000000
+        beq     @vuelve
+        lda     #0                      ; «Último juego tras RESET: No»: la raíz con el cursor arriba
+        sta     ruta_n
+        sta     cur_k_ok
+        beq     @abrir
+@vuelve:
         lda     ultimo_juego
         sta     cur_k
         lda     ultimo_juego+1
@@ -283,6 +312,10 @@ bucle:
         beq     @vb
         lda     filas_pend              ; ¿hay filas que subir en este fotograma? (el cursor espera)
         sta     pend_ini
+        lda     pagina                  ; dónde está el cursor, por si llega un RESET en el menú (principal: @no_frio2)
+        sta     ult_pagina
+        lda     fila_c
+        sta     ult_fila
         ldx     #2
         jsr     subir_filas
         lda     opc_bits                ; el mando en vivo, solo con el diagnóstico
@@ -291,7 +324,8 @@ bucle:
         lda     ayuda_msg               ; con la ayuda de un error en la fila 27, el mando en vivo espera
         bne     :+
         jsr     valores_vivos
-:       jsr     cursor
+:       jsr     esc_pinta               ; (el nombre largo de la fila elegida; el cursor solo escribe si se ha movido)
+        jsr     cursor
         jsr     sin_scroll
         jsr     entrada
         jsr     info_tick
@@ -344,6 +378,8 @@ fila_ppu:
         sta     ptr
         lda     txt_hi,x
         sta     ptr+1
+; Lo mismo con las 30 letras de (ptr) (X = la fila + 1; msk = el XOR).
+fila_ptr:
         lda     sub_hi,x
         pha
         lda     sub_lo,x
@@ -358,6 +394,89 @@ fila_ppu:
         cpy     #ANCHO
         bne     @t
         rts
+
+; Nombre largo de la fila elegida (en rojo): si pasa de ANCHO letras, tras 1 s quieto se desplaza una letra cada 8 fotogramas
+; hasta ver el final, se queda 1,5 s y vuelve al principio (la fila tal como está en filas_txt, con su «…»), y así mientras el
+; cursor siga ahí. esc_preparar (mostrar_info) lo arma; mover el cursor (info_tick), leer_pagina y las opciones lo paran. Solo escribe en un
+; fotograma sin filas pendientes ni cambio del cursor (el cursor y esta rutina no escriben a la vez), antes de `cursor`.
+esc_pinta:
+        lda     esc_act
+        beq     @fin
+        lda     pend_ini
+        ora     repintar
+        bne     @fin
+        lda     fila_c
+        cmp     sel_ant                 ; el cursor se acaba de mover: primero lo pinta él
+        bne     @fin
+        dec     esc_cnt
+        bne     @fin
+        ldy     #ESC_PASO
+        lda     esc_pos
+        cmp     esc_max
+        bcs     @vuelta
+        inc     esc_pos
+        lda     esc_pos
+        cmp     esc_max
+        bne     :+
+        ldy     #ESC_FINAL
+:       sty     esc_cnt
+        clc
+        lda     #<esc_buf
+        adc     esc_pos
+        sta     ptr
+        lda     #>esc_buf
+        adc     #0
+        sta     ptr+1
+        lda     #$80
+        sta     msk
+        ldx     fila_c
+        inx
+        jmp     fila_ptr
+@vuelta:
+        lda     #0
+        sta     esc_pos
+        lda     #ESC_ESPERA
+        sta     esc_cnt
+        lda     #$80
+        ldx     fila_c
+        jmp     fila_ppu
+@fin:   rts
+
+; dir_ent = la entrada del cursor: si su nombre (con extensión, y «/» si es carpeta) pasa de ANCHO letras, lo copia a
+; esc_buf y arma el desplazamiento. Si ya se desplaza (cualquier cambio de fila o de página lo para), lo deja como está.
+esc_preparar:
+        lda     esc_act
+        bne     @fin
+        jsr     nombre_src
+        ldy     #0
+@c:     lda     (src),y
+        beq     @n
+        sta     esc_buf,y
+        iny
+        cpy     #LFN_MAX
+        bne     @c
+@n:     tya
+        tax                             ; X = las letras
+        ldy     #11
+        lda     (dir_ent),y
+        and     #$10
+        beq     @sin
+        lda     #'/'
+        sta     esc_buf,x
+        inx
+@sin:   cpx     #ANCHO + 1
+        bcc     @fin                    ; cabe entero: no hay nada que desplazar
+        txa
+        sec
+        sbc     #ANCHO
+        sta     esc_max
+        lda     #0
+        sta     esc_pos
+        lda     #ESC_ESPERA
+        sta     esc_cnt
+        lda     #1
+        sta     esc_act
+@fin:   rts
 
 ; Sube a la PPU hasta X filas de texto pendientes (filas_txt -> pantalla).
 subir_filas:
@@ -452,7 +571,19 @@ entrada:
 
 ; Mantener una dirección: a los 20 fotogramas se repite cada 4 (como si se volviera a pulsar).
 repetir:
+        lda     dir_min                 ; ¿la dirección que se repetía se soltó en algún momento (aunque ahora esté pulsada)?
+        ldx     #$FF
+        stx     dir_min
+        and     rep_dir
+        cmp     rep_dir
+        beq     @sigue
+        lda     #0                      ; sí: una pulsación nueva (con sus 20 fotogramas de espera)
+        sta     rep_dir
         lda     botones
+        and     #%00001111
+        ora     nuevos
+        sta     nuevos
+@sigue: lda     botones
         and     #%00001111
         beq     @cero
         cmp     rep_dir
@@ -993,7 +1124,12 @@ clave_ent:
         lda     entradas+1
         sta     ord_k+1
         jsr     nombre_src
-        lda     src
+        ldy     #11
+        lda     (dir_ent),y
+        and     #$10
+        bne     :+
+        jsr     quitar_nes              ; el orden compara el nombre sin «.nes» / «.fds» (lo que se ve en la lista lo lleva)
+:       lda     src
         sta     ord_src
         lda     src+1
         sta     ord_src+1
@@ -1036,6 +1172,8 @@ pos_pagina:
 
 ; Prepara el texto de la página `pagina` (filas_txt: cabecera y las 20 filas) y lo marca para subirlo. Deja el cursor dentro de la página.
 leer_pagina:
+        lda     #0
+        sta     esc_act
         lda     pagina
         cmp     paginas
         bcc     @pag
@@ -1267,7 +1405,7 @@ nombre_en_fila:
         bne     @r
 @fin:   rts
 
-; src = el nombre que se ve de la entrada dir_ent: el largo o el 8.3, sin «.nes» si es un archivo.
+; src = el nombre que se ve de la entrada dir_ent: el largo o el 8.3, entero (con su extensión).
 nombre_src:
         lda     lfn_val
         beq     @corto
@@ -1275,14 +1413,8 @@ nombre_src:
         sta     src
         lda     #>lfn_buf
         sta     src+1
-        jmp     @ext
-@corto: jsr     corto
-@ext:   ldy     #11
-        lda     (dir_ent),y
-        and     #$10
-        bne     @fin
-        jmp     quitar_nes
-@fin:   rts
+        rts
+@corto: jmp     corto
 
 ; Nombre 8.3 de dir_ent como texto en corto_buf (src apunta a él). Bits 3 y 4 del byte 12: base y extensión en
 ; minúsculas (así guarda Windows nombres como «zelda.nes» sin entrada larga).
@@ -1348,7 +1480,8 @@ car83:  cmp     #$20
 @raro:  lda     #'?'
 @ya:    rts
 
-; Quita «.nes» o «.fds» (en mayúsculas o minúsculas) del final del nombre de (src).
+; Quita «.nes» o «.fds» (en mayúsculas o minúsculas) del final del nombre de (src) (solo para la clave del orden: la lista
+; enseña el nombre entero).
 quitar_nes:
         ldy     #0
 @l:     lda     (src),y
@@ -1426,7 +1559,9 @@ info_tick:
         dec     info_cnt
         bne     @fin
         jmp     mostrar_info
-@mov:   jsr     quitar_ayuda            ; el error (y su ayuda) se van al mover el cursor
+@mov:   lda     #0
+        sta     esc_act                 ; (y el nombre deja de desplazarse)
+        jsr     quitar_ayuda            ; el error (y su ayuda) se van al mover el cursor
         lda     pagina
         sta     info_pag
         lda     fila_c
@@ -1445,11 +1580,12 @@ mostrar_info:
         jsr     fila_blanca
         lda     filas_pag
         beq     @nada
+        jsr     buscar_sel              ; (la entrada también da el nombre entero para esc_preparar)
+        bcs     @nada
+        jsr     esc_preparar
         ldx     fila_c
         lda     filas_dir,x
-        bne     @nada                   ; carpeta: nada
-        jsr     buscar_sel
-        bcs     @nada
+        bne     @nada                   ; carpeta: nada más
         jsr     info_de_ent
 @nada:  jmp     subir_info
 
@@ -1877,17 +2013,23 @@ cargar_ultimo:
 
 ; ------------------------------------------------------------------------------------------------ opciones
 ; Select+Start: la pantalla de opciones (opciones.s) corre en el banco 8, junto al código del FDS.
-OPC = $6120                     ; banco 8: "N8OP", paso del volumen (0-8), suma, opciones (bit 0 = diagnóstico), suma + $A5
+OPC = $6120                     ; banco 8: "N8OP", +4 paso del FDS (0-8), +5 suma, +6 opciones, +7 suma + $A5, +8..+13 pasos de FDS, VRC6, VRC7, 5B, N163 y MMC5, +14 $5A + su suma
 opciones:
+        lda     #0
+        sta     esc_act
         jsr     banco_marca
         jmp     opc_pantalla
 
-; Al arrancar: el paso guardado en el banco 8 si la firma y la suma valen; si no, el calibrado. Las opciones (+6, con
-; +7 = +6 + $A5) solo valen si cuadra su suma: un N8OP viejo, de antes de las opciones, sigue valiendo para el volumen
-; y deja el diagnóstico apagado.
+; Al arrancar: los pasos guardados en el banco 8 si la firma y la suma valen; si no, el calibrado (4). Los seis pasos
+; (+8..+13, con +14 = $5A + su suma) valen si cuadra su suma; si no, pero +4 y +5 sí (un N8OP de la v1.0.0, con un solo
+; paso para todos), los seis chips toman el de +4. Las opciones (+6, con +7 = +6 + $A5) solo valen si cuadra su suma: un
+; N8OP viejo, de antes de las opciones, sigue valiendo para el volumen y deja el diagnóstico apagado.
 opc_cargar:
         lda     #4
-        sta     vol_reg
+        ldx     #5
+@d:     sta     vol_reg,x
+        dex
+        bpl     @d
         lda     #0
         sta     opc_bits
         jsr     banco_marca
@@ -1897,27 +2039,49 @@ opc_cargar:
         bne     @no
         dex
         bpl     @f
-        lda     OPC+4
+        lda     OPC+4                   ; el paso del FDS (de la v1.0.0, el de todos los chips)
         cmp     #9
         bcs     @no
         tax
         adc     #$5A                    ; (acarreo = 0)
         cmp     OPC+5
         bne     @no
-        stx     vol_reg
-        lda     OPC+6
+        txa
+        ldx     #5
+@m:     sta     vol_reg,x
+        dex
+        bpl     @m
+        ldy     #$5A                    ; los seis pasos (+8..+13, cada uno 0-8) y su suma (+14 = $5A + los seis)
+        ldx     #5
+@s:     lda     OPC+8,x
+        cmp     #9
+        bcs     @op
+        sta     tmp
+        tya
+        adc     tmp                     ; (acarreo = 0)
+        tay
+        dex
+        bpl     @s
+        cpy     OPC+14
+        bne     @op
+        ldx     #5
+@v:     lda     OPC+8,x
+        sta     vol_reg,x
+        dex
+        bpl     @v
+@op:    lda     OPC+6
         clc
         adc     #$A5
         cmp     OPC+7
         bne     @no
         lda     OPC+6
-        and     #%111111
+        and     #%1111111
         sta     opc_bits
         and     #%110000                ; el idioma 3 no existe: inglés
         cmp     #%110000
         bne     @no
         lda     opc_bits
-        and     #%001111
+        and     #%1001111
         sta     opc_bits
 @no:    rts
 
@@ -1953,6 +2117,9 @@ nmi:    pha
         rol     botones
         dex
         bne     @b
+        lda     botones                 ; (repetir: ¿se soltó alguna dirección desde que miró?)
+        and     dir_min
+        sta     dir_min
 @sin_mando:
         inc     nmis
         bne     @fin

@@ -1,25 +1,29 @@
 ; opciones.s — pantalla de opciones del menú (Select+Start). GPL-3.0-or-later, código propio.
 ;
-; Siete opciones; ▲ o ▼ eligen una (la elegida, en rojo; da la vuelta) y ◀ ▶ la cambian:
+; Ocho opciones; ▲ o ▼ eligen una (la elegida, en rojo; da la vuelta) y ◀ ▶ la cambian:
 ;  - Idioma («Language / Idioma», igual en los tres): inglés, español o portugués de Brasil (de fábrica, inglés). Cargar
 ;    un idioma lee su bloque de EDFC/LANG.BIN (idioma.s); si no se puede, se queda el de antes, la pantalla avisa
 ;    (L_SINLANG) y el valor no cambia. Tras cambiarlo, la pantalla se repinta entera con la pantalla apagada y, al salir de
 ;    las opciones, principal.s vuelve a recorrer la carpeta (releer_lista: la lectura de LANG.BIN usó la zona de trabajo).
-;  - Volumen del cartucho: el volumen del sonido de expansión (FDS, VRC6, VRC7, 5B, N163, MMC5; solo llega a la
-;    consola en la Famicom). El paso va de -4 a +4 (vol_reg 0-8; el 0 = 4 = el volumen calibrado de cada chip, ver
-;    hdl/rtl/n8_top.v). El lanzador lo escribe en el reg 137 del FPGA (docs/sonido-volumen.md).
 ;  - Diagnóstico: Sí o No (de fábrica, No). Con Sí, el menú enseña el arranque, los contadores, la tarjeta y el mando
 ;    en vivo (principal.s: pintar_fijos); sin él, esas filas quedan vacías y la lista tiene más sitio.
 ;  - Colores: Clásico, Azul, Verde o Ámbar (da la vuelta). Se ve al momento: al cambiarlo se escriben en la paleta de la
 ;    PPU sus tres colores (fondo, texto, elegido; principal.s: temas), y al arrancar los sube `paleta`.
 ;  - Último juego al encender: Sí o No (de fábrica, Sí). Con No, el arranque en frío abre la raíz con el cursor arriba.
-;  - Controles y Acerca de: A o ▶ enseñan una página (botones del menú y de los juegos; autor, licencia y dirección); B, A o
-;    Start vuelven a la opción.
-; B o Start vuelven a la lista y lo guardan en el banco 8 (PRG-RAM con pila, $6120: "N8OP", paso, suma $5A + paso,
-; opciones, suma + $A5). Opciones (opc_bits): bit 0 = diagnóstico, bit 1 = 1 si NO se abre el último juego (así un N8OP
-; con 0 da «Sí»), bits 2-3 = el tema de colores, bits 4-5 = el idioma (0 inglés, 1 español, 2 portugués).
+;  - Último juego tras RESET: Sí o No (de fábrica, Sí). Con No, al volver de un juego con RESET el menú abre la raíz con el
+;    cursor arriba (la partida se guarda igual).
+;  - Volumen, Controles y Acerca de: A o ▶ enseñan una página; B, A o Start vuelven a la opción (en Volumen, solo B o Start).
+;    Controles: botones del menú y de los juegos; Acerca de: autor, licencia y dirección. Volumen: el volumen del sonido de
+;    expansión de cada chip (FDS, VRC6, VRC7, 5B, N163, MMC5; solo llega a la consola en la Famicom): ▲ ▼ eligen el chip y
+;    ◀ ▶ cambian su paso, de -4 a +4 (vol_reg 0-8; el 0 = 4 = el volumen calibrado de ese chip, ver hdl/rtl/n8_top.v). El
+;    lanzador escribe en el reg 137 del FPGA el paso del chip del mapper del juego (docs/sonido-volumen.md).
+; B o Start vuelven a la lista y lo guardan en el banco 8 (PRG-RAM con pila, $6120: "N8OP", +4 paso del FDS, +5 suma $5A +
+; paso, +6 opciones, +7 suma + $A5, +8..+13 pasos de FDS, VRC6, VRC7, 5B, N163 y MMC5, +14 suma $5A + los seis). +4 y +5 se
+; siguen escribiendo (con el del FDS) para que un OS de la v1.0.0 los lea. Opciones (opc_bits): bit 0 = diagnóstico, bit 1 =
+; 1 si NO se abre el último juego al encender (así un N8OP con 0 da «Sí»), bits 2-3 = el tema de colores, bits 4-5 = el
+; idioma (0 inglés, 1 español, 2 portugués), bit 6 = 1 si NO se vuelve al juego tras RESET.
 ; opc_cargar (principal.s) lo lee al arrancar; si las opciones no cuadran (un N8OP de antes de que existieran), todo
-; vuelve a fábrica (inglés) y el volumen sigue valiendo.
+; vuelve a fábrica (inglés) y el volumen sigue valiendo (un N8OP de la v1.0.0 vale para los seis chips).
 ;
 ; Todos los textos vienen del bloque de idioma (textos.json, por su desplazamiento T_*: idioma.s). Cada pantalla es una
 ; lista de registros «texto, dirección de la PPU» (opc_regs); las líneas que no se traducen (versión, autor, direcciones)
@@ -46,13 +50,13 @@
 
 NT       = $2000
 OPC      = $6120
-OPCIONES = 7                    ; idioma, volumen, diagnóstico, colores, último juego, controles, acerca de
+OPCIONES = 8                    ; idioma, diagnóstico, colores, último juego (encender y RESET), volumen, controles, acerca de
 FILA_ENC = NT + 4 * 32 + 1      ; el título (la cabecera de la lista)
 FILA_IDI = NT + 7 * 32 + 3      ; el idioma
-FILA_VOL = NT + 10 * 32 + 3     ; el paso del volumen
-FILA_DV  = NT + 13 * 32 + 3     ; el diagnóstico: Sí / No
-FILA_COL = NT + 16 * 32 + 3     ; el tema de colores
-FILA_UL  = NT + 19 * 32 + 3     ; el último juego: Sí / No
+FILA_DV  = NT + 10 * 32 + 3     ; el diagnóstico: Sí / No
+FILA_COL = NT + 13 * 32 + 3     ; el tema de colores
+FILA_UL  = NT + 16 * 32 + 3     ; el último juego al encender: Sí / No
+FILA_UR  = NT + 19 * 32 + 3     ; el último juego tras RESET: Sí / No
 FILA_D1  = NT + 24 * 32 + 3     ; la descripción de la opción elegida, línea 1
 FILA_D2  = NT + 25 * 32 + 3     ; y línea 2
 
@@ -75,8 +79,13 @@ FILA_D2  = NT + 25 * 32 + 3     ; y línea 2
 opc_lp:     .res 2              ; lista de registros que pinta opc_regs
 
         .segment "FDSBSS"
-opc_sel:    .res 1              ; opción elegida: 0 = idioma, 1 = volumen, 2 = diagnóstico, 3 = colores, 4 = último juego,
-                                ; 5 = controles, 6 = acerca de
+opc_sel:    .res 1              ; opción elegida: 0 = idioma, 1 = diagnóstico, 2 = colores, 3 = último juego al encender, 4 = tras
+                                ; RESET, 5 = volumen, 6 = controles, 7 = acerca de
+                                ; (en la página de volumen: 8-13 = el chip FDS, VRC6, VRC7, 5B, N163 o MMC5)
+opc_ini:    .res 1              ; la primera y la de después de la última opción elegible (0 y 8; en la página de volumen, 8 y 14)
+opc_fin:    .res 1
+opc_c:      .res 1              ; la fila de volumen que se pinta (8-13) y su paso
+opc_p:      .res 1
 opc_ant:    .res 1              ; la elegida antes de este fotograma
 opc_msk:    .res 1              ; XOR de los textos que se escriben ($80 = rojo)
 opc_i:      .res 1
@@ -95,23 +104,32 @@ opc_pantalla:
         sta     opc_sel
         sta     opc_idi_cambio
         sta     opc_fallo
+        sta     opc_ini
+        lda     #8
+        sta     opc_fin
 @dibuja:                                ; (también al cambiar de idioma y al volver de Controles, con la misma opción elegida)
         lda     #0
         sta     PPUMASK
         jsr     limpiar
-        lda     #<regs_opc
-        sta     opc_lp
-        lda     #>regs_opc
-        sta     opc_lp+1
+        lda     #<regs_opc              ; los textos fijos de las opciones o de la página de volumen
+        ldx     #>regs_opc
+        ldy     opc_sel
+        cpy     #8
+        bcc     :+
+        lda     #<regs_vol
+        ldx     #>regs_vol
+:       sta     opc_lp
+        stx     opc_lp+1
         jsr     opc_regs
-        ldx     #OPCIONES - 1
-@e:     stx     opc_i
+        ldx     opc_fin
+@e:     dex
+        stx     opc_i
         jsr     opc_etq
         ldx     opc_i
         jsr     opc_val
         ldx     opc_i
-        dex
-        bpl     @e
+        cpx     opc_ini
+        bne     @e
         jsr     opc_desc
         lda     opc_fallo
         beq     :+
@@ -126,12 +144,24 @@ opc_pantalla:
         lda     nuevos
         and     #%01010000              ; B o Start: volver
         beq     :+
+        lda     opc_sel
+        cmp     #8
+        bcs     @vsal
         jmp     @salir
+@vsal:  lda     #5                      ; (de la página de volumen, a las opciones con Volumen elegido)
+        sta     opc_sel
+        lda     #0
+        sta     opc_ini
+        lda     #8
+        sta     opc_fin
+        jmp     @dibuja
 :
         lda     opc_sel
         sta     opc_ant
-        cmp     #5                      ; Controles y Acerca de: A o ▶ abren su página
-        bcc     @mover
+        sec
+        sbc     #5                      ; Volumen, Controles y Acerca de (5-7): A o ▶ abren su página
+        cmp     #3
+        bcs     @mover
         lda     nuevos
         and     #%10000001
         bne     @ctl
@@ -140,18 +170,19 @@ opc_pantalla:
         beq     :+
         ldx     opc_sel
         inx
-        cpx     #OPCIONES
+        cpx     opc_fin
         bcc     @a
-        ldx     #0
+        ldx     opc_ini
 @a:     stx     opc_sel
 :       lda     nuevos
         and     #%00001000              ; arriba: la anterior
         beq     :+
         ldx     opc_sel
-        dex
-        bpl     @b
-        ldx     #OPCIONES - 1
-@b:     stx     opc_sel
+        cpx     opc_ini
+        bne     @b
+        ldx     opc_fin
+@b:     dex
+        stx     opc_sel
 :       lda     opc_sel                 ; la elección ha cambiado: se repintan lo de la de antes y la nueva
         cmp     opc_ant
         beq     :+
@@ -170,20 +201,29 @@ opc_pantalla:
         ldx     opc_sel
         jsr     opc_val
 @sin:   lda     nuevos
-        beq     @bucle
+        beq     @sig
         jsr     sin_scroll              ; (algo se ha escrito en la PPU)
-        jmp     @bucle
-@ctl:   lda     #0
+@sig:   jmp     @bucle
+@ctl:   lda     opc_sel
+        cmp     #5
+        bne     @pag
+        lda     #8                      ; la página de volumen: los seis chips (8-13), el primero elegido
+        sta     opc_sel
+        sta     opc_ini
+        lda     #14
+        sta     opc_fin
+        jmp     @dibuja
+@pag:   lda     #0
         sta     PPUMASK
         jsr     limpiar
         ldx     opc_sel
-        lda     pag_tr_lo-5,x
+        lda     pag_tr_lo-6,x
         sta     opc_lp
-        lda     pag_tr_hi-5,x
+        lda     pag_tr_hi-6,x
         sta     opc_lp+1
-        lda     pag_fj_lo-5,x
+        lda     pag_fj_lo-6,x
         sta     ptr
-        lda     pag_fj_hi-5,x
+        lda     pag_fj_hi-6,x
         sta     ptr+1
         jsr     textos_fijos
         jsr     opc_regs
@@ -245,30 +285,40 @@ opc_mueve:
         ldx     opc_sel
         jsr     opc_val
         jsr     fin_paso
-        lda     #0
-        sta     opc_msk
-        en      FILA_D1
-        ldx     opc_sel
-        lda     desc1,x
-        jsr     opc_una
+        ldx     #0
+        jsr     opc_dl
         jsr     fin_paso
-        en      FILA_D2
-        ldx     opc_sel
-        lda     desc2,x
-        jsr     opc_una
+        ldx     #1
+        jsr     opc_dl
         jmp     fin_paso                ; (lo pulsado entretanto se lee en el siguiente fotograma)
 
 ; Las dos líneas de la descripción de la opción elegida (con la pantalla apagada).
 opc_desc:
+        ldx     #0
+        jsr     opc_dl
+        ldx     #1
+; La línea X (0 o 1) de la descripción de la opción elegida (filas 24 y 25).
+opc_dl:
         lda     #0
         sta     opc_msk
-        en      FILA_D1
-        ldx     opc_sel
-        lda     desc1,x
-        jsr     opc_una
-        en      FILA_D2
-        ldx     opc_sel
-        lda     desc2,x
+        stx     opc_tmp
+        lda     opc_sel
+        asl
+        ora     opc_tmp
+        pha
+        txa
+        asl
+        asl
+        asl
+        asl
+        asl
+        adc     #<FILA_D1               ; (la segunda fila está 32 columnas más allá: mismo byte alto)
+        tax
+        lda     #>FILA_D1
+        jsr     ppu_dir
+        pla
+        tax
+        lda     desc,x
 ; Una línea de descripción: A = texto ($FF = ninguno), rellena con espacios hasta las 28 columnas.
 opc_una:
         ldy     #0
@@ -375,7 +425,10 @@ msk_de: lda     #0
 
 ; La etiqueta de la opción X (en rojo si es la elegida), en su fila.
 opc_etq:
-        jsr     msk_de
+        cpx     #8
+        bcc     :+
+        rts                             ; (las filas de la página de volumen llevan su nombre dentro: vol_fila)
+:       jsr     msk_de
         lda     etq_hi,x
         pha
         lda     etq_lo,x
@@ -388,6 +441,9 @@ opc_etq:
         pla
         jsr     ppu_dir
         jmp     cadm
+
+; Las rutinas siguientes (idioma y aviso) van en la ROM del OS, no en el banco 8 (el overlay está lleno); corren con él puesto.
+        .segment "CODE"
 
 ; ◀ ▶ sobre el idioma: el siguiente o el anterior (da la vuelta). Lo carga de LANG.BIN; si no se puede, el valor no
 ; cambia y se pide el aviso (opc_fallo) para el repintado.
@@ -449,48 +505,57 @@ opc_aviso:
         jsr     rellena
         rts
 
-; ◀ (bit 1 de nuevos) o ▶ (bit 0) sobre la opción elegida (no el idioma: opc_idioma).
+        .segment "FDSOVL"
+
+; ◀ (bit 1 de nuevos) o ▶ (bit 0) sobre la opción elegida (no el idioma: opc_idioma): el diagnóstico (bit 0, ▶ = Sí), los
+; colores (bits 2-3) y el último juego (bit 1 al encender, bit 6 tras RESET: a 1 = No).
 opc_cambia:
         lda     opc_sel
-        cmp     #1
-        beq     @vol
-        cmp     #3
-        bcc     @diag
-        beq     @col
-        cmp     #4
-        beq     @ult
-        rts
-@vol:   lda     nuevos
-        lsr
-        bcc     @vi
-        lda     vol_reg                 ; ▶ sube (tope en +4)
         cmp     #8
-        bcs     @vi
-        inc     vol_reg
-@vi:    lda     nuevos
-        and     #%00000010              ; ◀ baja (tope en -4)
-        beq     @fin
-        lda     vol_reg
-        beq     @fin
-        dec     vol_reg
-@fin:   rts
+        bcs     @vol
+        cmp     #2
+        beq     @col
+        bcc     @diag
+        cmp     #5
+        bcs     @fin
+        ldx     #%0010                  ; 3: al encender (bit 1); 4: tras RESET (bit 6)
+        cmp     #3
+        beq     @u
+        ldx     #%1000000
+@u:     stx     opc_tmp
+        lda     nuevos                  ; ▶ = Sí (el bit a 0), ◀ = No (el bit a 1)
+        lsr
+        lda     opc_tmp
+        bcc     @un
+        eor     #$FF
+        and     opc_bits
+        jmp     @st
+@un:    ora     opc_bits
+        bne     @st
 @diag:  lda     nuevos                  ; ▶ = Sí (bit 0 a 1), ◀ = No
         lsr
         lda     opc_bits
         bcc     @dn
         ora     #%0001
         bne     @st
-@dn:    and     #%111110
+@dn:    and     #%1111110
 @st:    sta     opc_bits
-        rts
-@ult:   lda     nuevos                  ; ▶ = Sí (bit 1 a 0), ◀ = No (bit 1 a 1)
+@fin:   rts
+@vol:   tax                             ; página de volumen: el paso del chip (8-13), 0-8
+        lda     nuevos
         lsr
-        lda     opc_bits
-        bcc     @un
-        and     #%111101
-        jmp     @st
-@un:    ora     #%0010
-        bne     @st
+        bcc     @vi
+        lda     vol_reg-8,x             ; ▶ sube (tope en +4)
+        cmp     #8
+        bcs     @vi
+        inc     vol_reg-8,x
+@vi:    lda     nuevos
+        and     #%00000010              ; ◀ baja (tope en -4)
+        beq     @fin
+        lda     vol_reg-8,x
+        beq     @fin
+        dec     vol_reg-8,x
+        rts
 @col:   lda     nuevos                  ; el tema (bits 2-3) da la vuelta: ▶ el siguiente, ◀ el anterior
         lsr
         lda     opc_bits
@@ -503,13 +568,17 @@ opc_cambia:
 @cm:    and     #%1100
         sta     opc_tmp
         lda     opc_bits
-        and     #%110011
+        and     #%1110011
         ora     opc_tmp
         jmp     @st
 
-; El valor de la opción X (en rojo si es la elegida); Controles y Acerca de no tienen.
+; El valor de la opción X (en rojo si es la elegida); Volumen, Controles y Acerca de no tienen. X = 8-13: la fila de un chip de
+; la página de volumen.
 opc_val:
-        cpx     #5
+        cpx     #8
+        bcc     :+
+        jmp     vol_fila
+:       cpx     #5
         bcs     @n
         lda     val_hi,x
         pha
@@ -538,21 +607,29 @@ opc_idi:
         jsr     cola
         rts
 
-; El diagnóstico y el último juego, «◀ No ▶» o «◀ Sí ▶».
+; El diagnóstico y el último juego (al encender y tras RESET), «◀ No ▶» o «◀ Sí ▶».
 opc_diag:
-        ldx     #2
+        ldx     #1
         jsr     msk_de
         en      FILA_DV
         lda     opc_bits
         and     #1
         jmp     si_no
 opc_ult:
-        ldx     #4
+        ldx     #3
         jsr     msk_de
         en      FILA_UL
         lda     opc_bits
         and     #2                      ; (bit 1 a 1 = No)
         eor     #2
+        jmp     si_no
+opc_ulr:
+        ldx     #4
+        jsr     msk_de
+        en      FILA_UR
+        lda     opc_bits
+        and     #$40                    ; (bit 6 a 1 = No)
+        eor     #$40
 si_no:  pha
         lda     #C_IZQ
         jsr     pon
@@ -567,9 +644,11 @@ si_no:  pha
         jsr     cola
         rts
 
+        .segment "CODE"
+
 ; El tema: «◀ Clásico ▶» y sus tres colores en la paleta de la PPU (la vista previa).
 opc_color:
-        ldx     #3
+        ldx     #2
         jsr     msk_de
         en      FILA_COL
         lda     #C_IZQ
@@ -588,24 +667,49 @@ opc_color:
         lda     opc_bits
         and     #%1100
         tax
-        lda     temas,x
+        ldy     #3
+@p:     lda     temas,x
         sta     PPUDATA
-        lda     temas+1,x
-        sta     PPUDATA
-        lda     temas+2,x
-        sta     PPUDATA
+        inx
+        dey
+        bne     @p
         rts
 
-; El paso en pantalla: «◀ -2 ▶  ===------» (signo, cifra y una barra de 9 en una columna fija).
-opc_valor:
-        ldx     #1
+        .segment "FDSOVL"
+
+; La fila de la página de volumen del chip X (8-13: FDS, VRC6, VRC7, 5B, N163, MMC5; las filas 7, 9, ... 17, desde la columna 2):
+; «FDS   ◀ -2 ▶  ===------» (el nombre, el paso con su signo y una barra de 9, cada uno en su columna fija), entera en rojo si
+; es la elegida.
+vol_fila:
+        stx     opc_c
         jsr     msk_de
-        en      FILA_VOL
+        ldx     opc_c
+        lda     vol_hi-8,x
+        pha
+        lda     vol_lo-8,x
+        tax
+        pla
+        jsr     ppu_dir
+        ldx     opc_c
+        lda     vol_reg-8,x
+        sta     opc_p
+        txa
+        asl
+        sta     opc_tmp
+        asl
+        adc     opc_tmp
+        tay                             ; 6 x X: su nombre (seis letras, con espacios)
+        ldx     #6
+@n:     lda     vol_nom-48,y
+        jsr     pon
+        iny
+        dex
+        bne     @n
         lda     #C_IZQ
         jsr     pon
         jsr     espm
         ldx     #'+'
-        lda     vol_reg
+        lda     opc_p
         sec
         sbc     #4
         bcs     @pos
@@ -616,7 +720,7 @@ opc_valor:
         ldx     #0                      ; el 0, sin signo
 @sig:   ora     #'0'
         pha
-        ldy     #2                      ; (letras escritas: «◀ »)
+        ldy     #8                      ; (letras escritas en la fila: el nombre y «◀ »)
         txa
         beq     @s0
         jsr     pon
@@ -629,11 +733,11 @@ opc_valor:
         jsr     pon
         iny
         iny
-        lda     #8                      ; la barra siempre en la misma columna
+        lda     #14                     ; la barra siempre en la misma columna
         jsr     rellena
         ldx     #0
 @b:     lda     #C_BLOQUE
-        cpx     vol_reg
+        cpx     opc_p
         bcc     @p
         beq     @p
         lda     #'-'
@@ -660,28 +764,43 @@ opc_guardar:
         adc     #$5A
         sta     OPC+5
         lda     opc_bits
-        and     #%111111
+        and     #%1111111
         sta     OPC+6
         clc
         adc     #$A5
         sta     OPC+7
+        lda     #$5A                    ; los seis pasos y su suma
+        sta     opc_tmp
+        ldx     #5
+@v:     lda     vol_reg,x
+        sta     OPC+8,x
+        clc
+        adc     opc_tmp
+        sta     opc_tmp
+        dex
+        bpl     @v
+        sta     OPC+14
         rts
 
 ; ------------------------------------------------------------------------------------------------ listas y tablas (en la ROM)
         .segment "RODATA"
 
 ; Etiquetas de las opciones: texto y dirección de la PPU (columna 1)
-etq_id:     .byte   T_O_IDI, T_O_VOL, T_O_DIA, T_O_COL, T_O_ULT, T_O_CTL, T_O_ACD
+etq_id:     .byte   T_O_IDI, T_O_DIA, T_O_COL, T_O_ULE, T_O_ULR, T_O_VOL, T_O_CTL, T_O_ACD
 etq_hi:     .byte   >(NT + 6 * 32 + 1), >(NT + 9 * 32 + 1), >(NT + 12 * 32 + 1), >(NT + 15 * 32 + 1), >(NT + 18 * 32 + 1)
-            .byte   >(NT + 21 * 32 + 1), >(NT + 22 * 32 + 1)
+            .byte   >(NT + 20 * 32 + 1), >(NT + 21 * 32 + 1), >(NT + 22 * 32 + 1)
 etq_lo:     .byte   <(NT + 6 * 32 + 1), <(NT + 9 * 32 + 1), <(NT + 12 * 32 + 1), <(NT + 15 * 32 + 1), <(NT + 18 * 32 + 1)
-            .byte   <(NT + 21 * 32 + 1), <(NT + 22 * 32 + 1)
+            .byte   <(NT + 20 * 32 + 1), <(NT + 21 * 32 + 1), <(NT + 22 * 32 + 1)
 ; Rutinas que pintan el valor de las cinco primeras (menos 1: opc_val salta a ellas con un RTS)
-val_lo:     .byte   <(opc_idi - 1), <(opc_valor - 1), <(opc_diag - 1), <(opc_color - 1), <(opc_ult - 1)
-val_hi:     .byte   >(opc_idi - 1), >(opc_valor - 1), >(opc_diag - 1), >(opc_color - 1), >(opc_ult - 1)
-; Descripción de la opción elegida, línea 1 y 2 ($FF = ninguna)
-desc1:      .byte   $FF, T_O_VN1, T_O_DN, $FF, T_O_UN, T_O_PAG, T_O_PAG
-desc2:      .byte   $FF, T_O_VN2, $FF, $FF, $FF, $FF, $FF
+val_lo:     .byte   <(opc_idi - 1), <(opc_diag - 1), <(opc_color - 1), <(opc_ult - 1), <(opc_ulr - 1)
+val_hi:     .byte   >(opc_idi - 1), >(opc_diag - 1), >(opc_color - 1), >(opc_ult - 1), >(opc_ulr - 1)
+; Descripción de la opción elegida, línea 1 y 2 ($FF = ninguna), de cada opción (14: las ocho y los seis chips)
+desc:       .byte   $FF, $FF,  T_O_DN, $FF,  $FF, $FF,  T_O_UN, $FF,  T_O_URN, $FF,  T_O_VD1, T_O_PAG,  T_O_PAG, $FF,  T_O_PAG, $FF
+            .byte   $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF
+; Página de volumen: dónde está la fila de cada chip (7, 9, ... 17, desde la columna 2) y su nombre (seis letras)
+vol_hi:     .byte   >(NT + 7 * 32 + 2), >(NT + 9 * 32 + 2), >(NT + 11 * 32 + 2), >(NT + 13 * 32 + 2), >(NT + 15 * 32 + 2), >(NT + 17 * 32 + 2)
+vol_lo:     .byte   <(NT + 7 * 32 + 2), <(NT + 9 * 32 + 2), <(NT + 11 * 32 + 2), <(NT + 13 * 32 + 2), <(NT + 15 * 32 + 2), <(NT + 17 * 32 + 2)
+vol_nom:    .byte   "FDS   VRC6  VRC7  5B    N163  MMC5  "
 ; Páginas de Controles y Acerca de: lista de textos del idioma y lista de textos fijos
 pag_tr_lo:  .byte   <regs_ctl, <regs_acd
 pag_tr_hi:  .byte   >regs_ctl, >regs_acd
@@ -691,6 +810,14 @@ pag_fj_hi:  .byte   >fijos_ctl, >fijos_acd
 ; Los textos de la pantalla de opciones que no cambian con la opción elegida
 regs_opc:
         reg     T_O_TIT, FILA_ENC
+        reg     T_O_A1,  NT + 26 * 32 + 1
+        reg     T_O_A2,  NT + 27 * 32 + 1
+        .byte   $FF
+
+regs_vol:
+        reg     T_O_VOL, FILA_ENC
+        reg     T_O_VP1, NT + 21 * 32 + 1
+        reg     T_O_VP2, NT + 22 * 32 + 1
         reg     T_O_A1,  NT + 26 * 32 + 1
         reg     T_O_A2,  NT + 27 * 32 + 1
         .byte   $FF
