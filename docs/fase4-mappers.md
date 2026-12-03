@@ -584,18 +584,33 @@ no hay ROM. Regresión del 102: Battle Fleet (19), Senjou no Ookami (94) y Time 
 
 - En el `105.RBF`, como variante del grupo 2 de `mapper_mmc3.v` (`M208`). Datos públicos: NESdev Wiki
   «INES Mapper 208» y FCEUmm (`208.c`, tabla de protección comparada byte a byte).
-- $4800-$4FFF y $6800-$6FFF: D0 y D4 = banco de 32 KiB (`{D4, D0}`), D5 = mirroring (1 horizontal). Al encender
-  vale $11 (último banco). El MMC3 solo hace CHR e IRQ; $A000 no cambia el mirroring.
+- $4800-$4FFF y $6800-$6FFF: D0 y D4 = banco de 32 KiB (`{D4, D0}`), D5 = mirroring (0 vertical, 1 horizontal).
+  Al encender vale $11 (último banco). El MMC3 solo hace CHR e IRQ; $A000 no cambia el mirroring.
+- **Diferencia con Mesen2 (mirroring):** Mesen2 (`MMC3_208`) deja el mirroring en el $A000 del MMC3 e ignora D5.
+  Aquí se sigue NESdev, como en el resto del proyecto: la página «INES Mapper 208» describe el registro como «PRG
+  Bank and Mirroring ($4800-$4FFF, $6800-$6FFF)» con el bit «M» en D5 (0 vertical, 1 horizontal) y solo menciona el
+  mirroring del MMC3 para el submapper 1 (la versión sin protección). FCEUmm (`src/boards/208.c`) hace lo mismo:
+  toma el mirroring de D5 y no del $A000. En la ROM tampoco hay escrituras a $A000/$A001; en cambio, cada cambio de
+  banco escribe en $4823 el valor con `AND #$DF` y `ORA $042D`, es decir, el juego guarda D5 aparte en $042D y lo
+  vuelve a poner cada vez. En la consola, título, selección y lucha se ven bien con D5.
 - $5000-$57FF: índice; $5800-$5FFF: cuatro bytes (A1-A0) = D XOR tabla[índice], que se leen en $5800-$5FFF
   (`cpu_doe`; `n8_top.v` deja conducir al `do_504` con el 208). El juego escribe ahí código y salta a $5800.
 - Sin PRG-RAM.
 - IRQ: el contador del 208 solo avanza si A13 cambió hace menos de ~2,4 µs (la PPU está dibujando) y como mucho una
-  vez cada 50 bajadas de M2 (una línea son ~114). El NMI del juego no recarga el contador ($C001) y escribe la paleta
-  en $3F00 (A12 alto): con el filtro normal esa subida contaba como una línea y los cortes del título, la selección
-  y el marcador de la lucha salían desplazados (visto en el N8 de Krikzz con el mismo núcleo). Las demás variantes
-  no cambian.
+  vez cada 50 bajadas de M2 (una línea son ~114). Las demás variantes no cambian.
+- **Diferencia con Mesen2 y con un MMC3 normal (IRQ):** es un apaño solo para el 208; Mesen2 y un MMC3 real cuentan
+  toda subida filtrada de A12, también fuera del dibujo. Motivo: el juego nunca escribe $C001 (cada IRQ escribe $E000,
+  $E001 y la latch nueva en $C000) y su NMI escribe la paleta por $2006 = $3F00, que pone A12 alto durante el
+  vblank. Esa subida contaba como una línea más, así que toda la cadena de cortes de la imagen siguiente salía
+  desplazada. Cómo se vio: primero en un EverDrive N8 original de Krikzz, con un 208 propio sobre su plantilla de
+  mappers y un contador tipo MMC3 (A12 muestreada en cada bajada de M2, subida válida tras 3 muestras bajas). El
+  juego arrancaba, pero en el título salían letras del alfabeto encima del logotipo, en la selección el retrato
+  grande del centro salía roto y en la lucha los retratos del marcador salían con otros gráficos: zonas fijas de la
+  pantalla con el banco de CHR de otro corte. Con «solo mientras dibuja» y «una vez por línea» quedó bien. El
+  `105.RBF` de este proyecto ya llevó el apaño desde la primera prueba en un N8 chino, así que en ese cartucho no se
+  vio sin él. La comparación con Mesen2 en `difftest.py` (1500 imágenes) da la misma imagen salvo unos píxeles en
+  las líneas de corte, y la lucha se separa hacia la imagen ~1300 por la diferencia de IRQ.
 - ROM conocida: la de GoodNES/No-Intro lleva mapper 189 en la cabecera; hay que poner 208 (bytes 6 y 7).
 - Probado en un N8 chino de Famicom con el OS propio: Street Fighter IV sin fallos gráficos y Super Mario Bros. 3.
-  Banco de pruebas: casos nuevos en `tb_mmc3c_direct.v` (no ejecutados al preparar el cambio: falta correr
-  `make -C hdl sim`).
+  Banco de pruebas: casos nuevos en `tb_mmc3c_direct.v` (PRG, mirroring, protección, sin RAM e IRQ con y sin dibujo).
 
