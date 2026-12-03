@@ -103,7 +103,7 @@ Chinese clone sold as "N8 Pro"; it is not Krikzz's N8 PRO.
 <sub>Photo by orbitaretro, from the
 <a href="https://www.emu-land.net/forum/index.php?topic=70437">Emu-Land forum</a>.</sub>
 
-### Blue EverGenesis N8 (Famicom, «エバードライブN8プロ»)
+### Blue EverGenesis N8 (Famicom)
 
 Translucent blue shell labelled "EverGenesis N8" and "EDN8"; board with an AGM AG16K FPGA and two Altera MAX II
 CPLDs. Tested on a Simba's Junior II famiclone (it came with the factory firmware v1.24).
@@ -506,10 +506,10 @@ Clon chino vendido como «N8 Pro»; no es el N8 PRO de Krikzz. [Foto](#everdrive
 Foto de orbitaretro, del
 [foro de Emu-Land](https://www.emu-land.net/forum/index.php?topic=70437).
 
-### EverGenesis N8 azul (Famicom, «エバードライブN8プロ»)
+### EverGenesis N8 azul (Famicom)
 
 Carcasa azul translúcida con la etiqueta «EverGenesis N8» y «EDN8»; placa con FPGA AGM AG16K y dos CPLD
-Altera MAX II. Probado en una famiclón Simba's Junior II (venía con el firmware de fábrica v1.24). [Fotos](#blue-evergenesis-n8-famicom-エバードライブn8プロ)
+Altera MAX II. Probado en una famiclón Simba's Junior II (venía con el firmware de fábrica v1.24). [Fotos](#blue-evergenesis-n8-famicom)
 
 Fotos de [Kert](https://github.com/Kert), que lo probó en el
 [issue #3](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/issues/3).
