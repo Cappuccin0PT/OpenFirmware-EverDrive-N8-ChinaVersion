@@ -602,14 +602,15 @@ no hay ROM. Regresión del 102: Battle Fleet (19), Senjou no Ookami (94) y Time 
   toda subida filtrada de A12, también fuera del dibujo. Motivo: el juego nunca escribe $C001 (cada IRQ escribe $E000,
   $E001 y la latch nueva en $C000) y su NMI escribe la paleta por $2006 = $3F00, que pone A12 alto durante el
   vblank. Esa subida contaba como una línea más, así que toda la cadena de cortes de la imagen siguiente salía
-  desplazada. Cómo se vio: primero en un EverDrive N8 original de Krikzz, con un 208 propio sobre su plantilla de
-  mappers y un contador tipo MMC3 (A12 muestreada en cada bajada de M2, subida válida tras 3 muestras bajas). El
-  juego arrancaba, pero en el título salían letras del alfabeto encima del logotipo, en la selección el retrato
-  grande del centro salía roto y en la lucha los retratos del marcador salían con otros gráficos: zonas fijas de la
-  pantalla con el banco de CHR de otro corte. Con «solo mientras dibuja» y «una vez por línea» quedó bien. El
-  `105.RBF` de este proyecto ya llevó el apaño desde la primera prueba en un N8 chino, así que en ese cartucho no se
-  vio sin él. La comparación con Mesen2 en `difftest.py` (1500 imágenes) da la misma imagen salvo unos píxeles en
-  las líneas de corte, y la lucha se separa hacia la imagen ~1300 por la diferencia de IRQ.
+  desplazada. Cómo se vio: en el mismo N8 chino de Famicom, antes de pasarlo a este firmware, con el OS oficial
+  1.26 y un 208 propio sobre la plantilla de mappers de Krikzz, con un contador tipo MMC3 (A12 muestreada en cada
+  bajada de M2, subida válida tras 3 muestras bajas). El juego arrancaba, pero en el título salían letras del
+  alfabeto encima del logotipo, en la selección el retrato grande del centro salía roto y en la lucha los retratos
+  del marcador salían con otros gráficos: zonas fijas de la pantalla con el banco de CHR de otro corte. Con «solo
+  mientras dibuja» y «una vez por línea» quedó bien. El `105.RBF` de este proyecto ya llevó el apaño desde su
+  primera prueba, así que con este firmware no se vio sin él. La comparación con Mesen2 en `difftest.py` (1500
+  imágenes) da la misma imagen salvo unos píxeles en las líneas de corte, y la lucha se separa hacia la imagen ~1300
+  por la diferencia de IRQ.
 - ROM conocida: la de GoodNES/No-Intro lleva mapper 189 en la cabecera; hay que poner 208 (bytes 6 y 7).
 - Probado en un N8 chino de Famicom con el OS propio: Street Fighter IV sin fallos gráficos y Super Mario Bros. 3.
   Banco de pruebas: casos nuevos en `tb_mmc3c_direct.v` (PRG, mirroring, protección, sin RAM e IRQ con y sin dibujo).
